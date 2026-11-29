@@ -28,16 +28,17 @@ export default function ProjectFields({ project }: { project?: Project }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div>
-        <label className="label">{t("name")}</label>
-        <input name="name" required defaultValue={project?.name} className="input" />
+        <label className="label" htmlFor="pf-name">{t("name")}</label>
+        <input id="pf-name" name="name" required defaultValue={project?.name} className="input" />
       </div>
       <div>
-        <label className="label">{t("address")}</label>
-        <input name="address" defaultValue={project?.address ?? ""} className="input" />
+        <label className="label" htmlFor="pf-address">{t("address")}</label>
+        <input id="pf-address" name="address" defaultValue={project?.address ?? ""} className="input" />
       </div>
       <div>
-        <label className="label">{t("lat")}</label>
+        <label className="label" htmlFor="pf-lat">{t("lat")}</label>
         <input
+          id="pf-lat"
           name="lat"
           required
           inputMode="decimal"
@@ -49,8 +50,9 @@ export default function ProjectFields({ project }: { project?: Project }) {
         />
       </div>
       <div>
-        <label className="label">{t("lng")}</label>
+        <label className="label" htmlFor="pf-lng">{t("lng")}</label>
         <input
+          id="pf-lng"
           name="lng"
           required
           inputMode="decimal"
@@ -62,8 +64,9 @@ export default function ProjectFields({ project }: { project?: Project }) {
         />
       </div>
       <div>
-        <label className="label">{t("radius")}</label>
+        <label className="label" htmlFor="pf-radius">{t("radius")}</label>
         <input
+          id="pf-radius"
           name="radius_m"
           type="number"
           min={20}

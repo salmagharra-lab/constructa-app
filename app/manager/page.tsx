@@ -22,7 +22,7 @@ export default async function ManagerHome({ searchParams }: { searchParams: Prom
   return (
     <>
       <Header home="/manager" name={profile.full_name} />
-      <main className="mx-auto max-w-5xl space-y-6 p-4 pb-16">
+      <main id="main" tabIndex={-1} className="mx-auto max-w-5xl space-y-6 p-4 pb-16">
         <ErrorBanner code={error} />
         <section>
           <h1 className="mb-3 text-2xl font-bold">{t("projects")}</h1>
@@ -35,7 +35,7 @@ export default async function ManagerHome({ searchParams }: { searchParams: Prom
                   <Link href={`/manager/projects/${p.id}`} className="card block hover:border-amber-400">
                     <span className="block text-lg font-bold">{p.name}</span>
                     <span className="block text-sm text-stone-500">{p.address || "—"}</span>
-                    <span className="mt-2 block text-xs text-stone-400">
+                    <span className="mt-2 block text-xs text-stone-500">
                       📍 {p.radius_m} m
                     </span>
                   </Link>
