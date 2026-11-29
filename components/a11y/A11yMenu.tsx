@@ -56,7 +56,8 @@ export default function A11yMenu() {
           role="dialog"
           aria-modal="false"
           aria-labelledby="a11y-title"
-          className="mb-3 w-72 max-w-[calc(100vw-2rem)] space-y-3 rounded-2xl border-2 border-stone-800 bg-white p-4 shadow-xl"
+          // Scrollable, so the whole menu stays reachable with large text on short screens.
+          className="mb-3 max-h-[calc(100dvh-6rem)] w-72 max-w-[calc(100vw-2rem)] space-y-3 overflow-y-auto overscroll-contain rounded-2xl border-2 border-stone-800 bg-white p-4 shadow-xl"
         >
           <h2 id="a11y-title" className="text-lg font-bold">
             {t("menu")}
