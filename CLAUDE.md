@@ -64,6 +64,13 @@ middleware.ts                   session refresh + redirect to /login
 - **Worker UI:** big touch targets (min 48px, primary actions use `btn-huge`), minimal text,
   icons and colors for status. Shared styles are Tailwind `@utility` classes in `app/globals.css`
   (`card`, `input`, `btn-primary`, ...).
+- **Accessibility (required by Israeli law, IS 5568 / WCAG 2.0 AA):** every input has a `<label htmlFor>`
+  or `aria-label`; images have meaningful `alt` (decorative icons `aria-hidden`); don't use
+  `text-stone-400` or lighter for text (contrast); keep everything keyboard-operable; every page's
+  `<main>` has `id="main" tabIndex={-1}` for the skip link; animations must respect
+  `prefers-reduced-motion` and the `a11y-no-motion` class. When a feature changes what is or isn't
+  accessible, update the statement (`a11y.page` in `messages/`) and `ACCESSIBILITY_STATEMENT_UPDATED`
+  in `lib/accessibility.ts`.
 - Server Components fetch data with `lib/supabase/server.ts`; client components use
   `lib/supabase/client.ts`. Next 15: `params` and `searchParams` are Promises.
 

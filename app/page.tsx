@@ -12,7 +12,7 @@ export default async function Home() {
     return (
       <>
         <Header home="/" />
-        <main className="mx-auto max-w-xl p-4">
+        <main id="main" tabIndex={-1} className="mx-auto max-w-xl p-4">
           <h1 className="mt-6 text-center text-2xl font-bold">{tc("greeting")}</h1>
           <div className="card mt-6">
             <h1 className="h2">{t("title")}</h1>

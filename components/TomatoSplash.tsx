@@ -26,6 +26,8 @@ export default function TomatoSplash() {
   const [tomatoes, setTomatoes] = useState<Tomato[] | null>(null);
 
   useEffect(() => {
+    // Accessibility: no splash when the user turned off animations in the accessibility menu.
+    if (document.documentElement.classList.contains("a11y-no-motion")) return;
     try {
       if (sessionStorage.getItem(SEEN_KEY)) return;
       sessionStorage.setItem(SEEN_KEY, "1");

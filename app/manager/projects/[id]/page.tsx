@@ -116,7 +116,7 @@ export default async function ProjectDashboard({
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="card">
           <h2 className="h2">
-            🟢 {t("onSiteNow")} <span className="text-stone-400">({onSite.length})</span>
+            🟢 {t("onSiteNow")} <span className="text-stone-500">({onSite.length})</span>
           </h2>
           {onSite.length === 0 ? (
             <p className="text-stone-500">{t("nobodyOnSite")}</p>
