@@ -22,7 +22,7 @@ export default async function ManagerHome({ searchParams }: { searchParams: Prom
   return (
     <>
       <Header home="/manager" name={profile.full_name} />
-      <main className="mx-auto max-w-5xl space-y-6 p-4 pb-16">
+      <main id="main" className="mx-auto max-w-5xl space-y-6 p-4 pb-16">
         <ErrorBanner code={error} />
         <section>
           <h1 className="mb-3 text-2xl font-bold">{t("projects")}</h1>

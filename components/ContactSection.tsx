@@ -1,9 +1,5 @@
 import { getTranslations } from "next-intl/server";
-
-// Placeholder contact details (not real). Replace with the team's real email and phone.
-const CONTACT_EMAIL = "contact@constructa.test";
-const CONTACT_PHONE_DISPLAY = "03-0000000";
-const CONTACT_PHONE_TEL = "+97230000000";
+import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL } from "@/lib/contact";
 
 export default async function ContactSection() {
   const t = await getTranslations("contact");

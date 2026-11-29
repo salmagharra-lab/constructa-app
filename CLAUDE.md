@@ -59,6 +59,11 @@ middleware.ts                   session refresh + redirect to /login
   all three files in `messages/` (he, ar, th) with the same structure.
 - **RTL:** use logical Tailwind classes (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`,
   `text-start`), not `ml-`/`mr-`/`left-`/`right-`.
+- **Accessibility (Israeli law, IS 5568 / WCAG 2.0 AA):** every page's `<main>` has `id="main"`
+  (target of the skip link in `app/layout.tsx`); one `h1` per page; every field has a visible or
+  `sr-only` label; images have `alt`. Keep the public statement at `app/accessibility/page.tsx`
+  (texts in `a11y` in `messages/`) up to date and bump `ACCESSIBILITY_STATEMENT_DATE` in
+  `lib/contact.ts` when it changes.
 - **Dates:** "today" is computed in the site timezone via `lib/time.ts`, never with the server's
   local time.
 - **Worker UI:** big touch targets (min 48px, primary actions use `btn-huge`), minimal text,

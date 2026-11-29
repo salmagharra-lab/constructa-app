@@ -11,6 +11,7 @@ import { isLocale, localeNames, locales } from "@/lib/i18n";
 export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const t = useTranslations("auth");
   const te = useTranslations("errors");
+  const tc = useTranslations("common");
   const locale = useLocale();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -109,7 +110,8 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </div>
           <div>
             <label className="label" htmlFor="language">
-              🌐
+              <span aria-hidden>🌐</span>
+              <span className="sr-only">{tc("language")}</span>
             </label>
             <select id="language" name="language" className="input" defaultValue={locale}>
               {locales.map((l) => (

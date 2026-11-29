@@ -22,6 +22,12 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Accessibility: a clear outline on whatever has keyboard focus (IS 5568 / WCAG 2.4.7). */
+:where(a, button, select, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-brand-dark);
+  outline-offset: 2px;
+}
+
 /* Red tomato splash shown when the app opens (components/TomatoSplash.tsx) */
 @keyframes tomato-pop {
   0% {
