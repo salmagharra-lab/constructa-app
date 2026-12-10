@@ -54,12 +54,12 @@ export default async function TasksPage({
           <input type="hidden" name="project_id" value={id} />
           <input type="hidden" name="return_to" value={back} />
           <div className="sm:col-span-2">
-            <label className="label">{t("title")}</label>
-            <input name="title" required className="input" />
+            <label className="label" htmlFor="task-title">{t("title")}</label>
+            <input id="task-title" name="title" required className="input" />
           </div>
           <div>
-            <label className="label">{t("location")}</label>
-            <select name="location_id" className="input" defaultValue="">
+            <label className="label" htmlFor="task-location">{t("location")}</label>
+            <select id="task-location" name="location_id" className="input" defaultValue="">
               <option value="">{t("noLocation")}</option>
               {locations.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -70,8 +70,8 @@ export default async function TasksPage({
             </select>
           </div>
           <div>
-            <label className="label">{t("assign")}</label>
-            <select name="assign" className="input" defaultValue="">
+            <label className="label" htmlFor="task-assign">{t("assign")}</label>
+            <select id="task-assign" name="assign" className="input" defaultValue="">
               <option value="">{t("everyone")}</option>
               {teams?.map((team) => (
                 <option key={team.id} value={`team:${team.id}`}>
@@ -86,20 +86,20 @@ export default async function TasksPage({
             </select>
           </div>
           <div>
-            <label className="label">{t("dueDate")}</label>
-            <input name="due_date" type="date" required defaultValue={date} className="input" />
+            <label className="label" htmlFor="task-due">{t("dueDate")}</label>
+            <input id="task-due" name="due_date" type="date" required defaultValue={date} className="input" />
           </div>
           <div>
-            <label className="label">
-              {t("videoUrl")} <span className="text-stone-400">({tc("optional")})</span>
+            <label className="label" htmlFor="task-video">
+              {t("videoUrl")} <span className="text-stone-500">({tc("optional")})</span>
             </label>
-            <input name="video_url" type="url" dir="ltr" className="input" placeholder="https://youtu.be/…" />
+            <input id="task-video" name="video_url" type="url" dir="ltr" className="input" placeholder="https://youtu.be/…" />
           </div>
           <div className="sm:col-span-2">
-            <label className="label">
-              {t("instructions")} <span className="text-stone-400">({tc("optional")})</span>
+            <label className="label" htmlFor="task-instructions">
+              {t("instructions")} <span className="text-stone-500">({tc("optional")})</span>
             </label>
-            <textarea name="instructions" rows={3} className="input py-2" />
+            <textarea id="task-instructions" name="instructions" rows={3} className="input py-2" />
           </div>
           <div>
             <button className="btn-primary">{t("createTask")}</button>

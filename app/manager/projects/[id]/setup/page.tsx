@@ -83,8 +83,8 @@ export default async function SetupPage({
         <form action={addLocation} className="grid gap-3 sm:grid-cols-4">
           {hidden}
           <div>
-            <label className="label">{t("kind")}</label>
-            <select name="kind" className="input" defaultValue="floor">
+            <label className="label" htmlFor="loc-kind">{t("kind")}</label>
+            <select id="loc-kind" name="kind" className="input" defaultValue="floor">
               {LOCATION_KINDS.map((k) => (
                 <option key={k} value={k}>
                   {tk(k)}
@@ -93,12 +93,12 @@ export default async function SetupPage({
             </select>
           </div>
           <div>
-            <label className="label">{t("name")}</label>
-            <input name="name" required className="input" placeholder="3" />
+            <label className="label" htmlFor="loc-name">{t("name")}</label>
+            <input id="loc-name" name="name" required className="input" placeholder="3" />
           </div>
           <div>
-            <label className="label">{t("parent")}</label>
-            <select name="parent_id" className="input" defaultValue="">
+            <label className="label" htmlFor="loc-parent">{t("parent")}</label>
+            <select id="loc-parent" name="parent_id" className="input" defaultValue="">
               <option value="">{t("topLevel")}</option>
               {locations.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -159,9 +159,19 @@ export default async function SetupPage({
           <form action={addMember} className="space-y-3">
             {hidden}
             <div>
-              <label className="label">{t("workerEmail")}</label>
-              <input name="email" type="email" required dir="ltr" className="input" />
-              <p className="mt-1 text-xs text-stone-500">{t("workerEmailHint")}</p>
+              <label className="label" htmlFor="member-email">{t("workerEmail")}</label>
+              <input
+                id="member-email"
+                name="email"
+                type="email"
+                required
+                dir="ltr"
+                className="input"
+                aria-describedby="member-email-hint"
+              />
+              <p id="member-email-hint" className="mt-1 text-xs text-stone-500">
+                {t("workerEmailHint")}
+              </p>
             </div>
             <div className="flex gap-2">
               <select name="team_id" className="input" defaultValue="" aria-label={t("team")}>

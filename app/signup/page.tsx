@@ -7,7 +7,7 @@ export default async function SignupPage() {
   return (
     <>
       <Header home="/" />
-      <main className="mx-auto max-w-md p-4">
+      <main id="main" tabIndex={-1} className="mx-auto max-w-md p-4">
         <p className="my-6 text-center text-stone-500">{t("tagline")}</p>
         <AuthForm mode="signup" />
       </main>

@@ -60,7 +60,7 @@ export default async function WorkerHome({ searchParams }: { searchParams: Promi
   return (
     <>
       <Header home="/worker" name={profile.full_name} />
-      <main className="mx-auto max-w-lg space-y-4 p-4 pb-16">
+      <main id="main" tabIndex={-1} className="mx-auto max-w-lg space-y-4 p-4 pb-16">
         <h1 className="text-2xl font-bold">{t("hello", { name: profile.full_name || profile.email || "" })}</h1>
 
         {!project ? (

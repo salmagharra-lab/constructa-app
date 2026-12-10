@@ -22,6 +22,96 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* ---------------------------------------------------------------------------
+   Accessibility (IS 5568 / WCAG 2.0 AA) — see components/a11y and /accessibility
+   --------------------------------------------------------------------------- */
+
+/* Clear focus indicator for keyboard users */
+:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* "Skip to main content" — hidden until focused with the keyboard */
+.skip-link {
+  position: absolute;
+  inset-inline-start: 1rem;
+  top: -100px;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: #1c1917;
+  color: #fff;
+  font-weight: 700;
+}
+.skip-link:focus {
+  top: 0.75rem;
+}
+main:focus {
+  outline: none;
+}
+
+/* Text size (root font size scales every rem-based Tailwind size) */
+html.a11y-text-1 {
+  font-size: 112.5%;
+}
+html.a11y-text-2 {
+  font-size: 125%;
+}
+html.a11y-text-3 {
+  font-size: 150%;
+}
+
+/* High contrast: darken all grey text/borders, pure black on white */
+html.a11y-contrast {
+  --color-stone-300: #44403c;
+  --color-stone-400: #1c1917;
+  --color-stone-500: #000;
+  --color-stone-600: #000;
+  --color-stone-700: #000;
+  --color-paper: #fff;
+  --color-ink: #000;
+}
+html.a11y-contrast body {
+  background: #fff;
+  color: #000;
+}
+html.a11y-contrast .card,
+html.a11y-contrast .input {
+  border-color: #000;
+  border-width: 2px;
+}
+
+/* Highlight links */
+html.a11y-links a {
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+}
+
+/* Readable font and spacing */
+html.a11y-readable {
+  --font-sans: Arial, Tahoma, "Noto Sans Hebrew", "Noto Sans Arabic", "Noto Sans Thai", sans-serif;
+}
+html.a11y-readable body {
+  letter-spacing: 0.03em;
+  word-spacing: 0.12em;
+  line-height: 1.75;
+}
+
+/* Stop animations */
+html.a11y-no-motion *,
+html.a11y-no-motion *::before,
+html.a11y-no-motion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+html.a11y-no-motion .tomato-splash {
+  display: none;
+}
+
 /* Red tomato splash shown when the app opens (components/TomatoSplash.tsx) */
 @keyframes tomato-pop {
   0% {

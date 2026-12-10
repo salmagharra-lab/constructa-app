@@ -31,7 +31,7 @@ export default async function WorkerTaskPage({ params }: { params: Promise<{ id:
   return (
     <>
       <Header home="/worker" name={profile.full_name} />
-      <main className="mx-auto max-w-lg space-y-4 p-4 pb-16">
+      <main id="main" tabIndex={-1} className="mx-auto max-w-lg space-y-4 p-4 pb-16">
         <Link href={task ? `/worker?project=${task.project_id}` : "/worker"} className="btn-ghost">
           <span className="rtl:rotate-180" aria-hidden>
             ‹
