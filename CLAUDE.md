@@ -69,9 +69,17 @@ middleware.ts                   session refresh + redirect to /login
 
 ## Git workflow
 
-- Branches: `main` (stable) and `dev` (ongoing work). Work on `dev` or a feature branch from it;
+- Shared repository: https://github.com/salmagharra-lab/constructa-app (remote `origin`).
+  The user's GitHub account is `diakamal`.
+- Branches: `main` (main / stable) and `dev` (development). Work on `dev` or a feature branch from it;
   merge into `main` only when lint and build pass.
-- Don't push, force-push, or change repository settings without asking the user first.
+- Before every push or Pull Request, verify the target is the shared repository: `git remote -v`
+  must show `origin` → `https://github.com/salmagharra-lab/constructa-app.git`, and `gh` commands
+  must target `--repo salmagharra-lab/constructa-app`. If it doesn't match, stop and ask the user.
+- Open every Pull Request from `dev` to `main` in the shared repository, unless the user asks
+  for something else.
+- Never merge a Pull Request (or merge into `main`) without the user's explicit approval.
+- Don't push, force-push, or change repository settings or remotes without asking the user first.
 - Keep commits focused; don't refactor or delete existing code that isn't part of the task.
 
 ## Out of scope for the MVP
