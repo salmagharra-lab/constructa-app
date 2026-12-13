@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { LOCALE_COOKIE, isLocale } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { SKIP_AUTO_LOGIN_COOKIE, isSupabaseConfigured } from "@/lib/supabase/env";
 
 export async function setLocale(locale: string) {
   if (!isLocale(locale)) return;
@@ -23,5 +23,7 @@ export async function setLocale(locale: string) {
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  // Keep the owner auto-login off until the browser closes, so another account can sign in.
+  (await cookies()).set(SKIP_AUTO_LOGIN_COOKIE, "1", { path: "/", httpOnly: true, sameSite: "lax" });
   redirect("/login");
 }

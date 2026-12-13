@@ -13,7 +13,7 @@ Next.js 15 (App Router), Tailwind CSS 4, next-intl, Supabase (Postgres, Auth, St
 ## הרצה מקומית
 
 1. צרו פרויקט חינמי ב-[supabase.com](https://supabase.com).
-2. ב-Supabase פתחו את **SQL Editor** והריצו את כל התוכן של הקובץ `supabase/migrations/0001_init.sql`.
+2. ב-Supabase פתחו את **SQL Editor** והריצו את כל התוכן של הקובץ `supabase/migrations/0001_init.sql`, ואחריו את `supabase/migrations/0002_grants_and_shop.sql` (הרשאות לטבלאות וטבלאות החנות שמוצגות למנהל ב-`/manager/shop`).
 3. ב-**Authentication → Sign In / Providers → Email**, לצורך פיתוח, אפשר לכבות את האפשרות **Confirm email** כדי שלא יהיה צורך לאשר כל משתמש באימייל.
 4. העתיקו את `.env.example` לקובץ חדש בשם `.env.local`, ומלאו בו את ה-URL ואת מפתח ה-anon מתוך **Project Settings → API**.
 5. התקינו והריצו:

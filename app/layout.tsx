@@ -4,7 +4,6 @@ import { getLocale, getMessages } from "next-intl/server";
 import A11yMenu from "@/components/a11y/A11yMenu";
 import AppFooter from "@/components/a11y/AppFooter";
 import SkipLink from "@/components/a11y/SkipLink";
-import TomatoSplash from "@/components/TomatoSplash";
 import { A11Y_INIT_SCRIPT } from "@/lib/accessibility";
 import { dirFor } from "@/lib/i18n";
 import "./globals.css";
@@ -37,7 +36,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           {children}
           <AppFooter />
           <A11yMenu />
-          <TomatoSplash />
         </NextIntlClientProvider>
       </body>
     </html>
