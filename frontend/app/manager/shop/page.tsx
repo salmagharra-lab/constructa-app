@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import Header from "@/components/Header";
 import { requireRole } from "@/lib/auth";
+import { backendGet } from "@/lib/backend";
 import { APP_TIMEZONE } from "@/lib/time";
 
 // Shop data copied from Neon (supabase/migrations/0002_grants_and_shop.sql). Managers only (RLS).
@@ -43,7 +44,13 @@ export default async function ShopPage({
   const int = new Intl.NumberFormat(locale);
   const date = new Intl.DateTimeFormat(locale, { timeZone: APP_TIMEZONE, dateStyle: "medium" });
 
-  const { data: summary } = await supabase.from("shop_summary").select("*").maybeSingle<Summary>();
+  // Totals come from the backend service when BACKEND_URL is set; otherwise straight from Supabase.
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const summary =
+    (await backendGet<Summary>("/api/shop/summary", session?.access_token ?? "")) ??
+    (await supabase.from("shop_summary").select("*").maybeSingle<Summary>()).data;
 
   let total = 0;
   let orders: OrderRow[] = [];
