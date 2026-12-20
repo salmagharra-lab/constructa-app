@@ -123,7 +123,17 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
       )}
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {info && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{info}</p>}
-      <button className="btn-primary w-full" disabled={busy}>
+      <button
+        className="btn-primary w-full text-lg shadow-md shadow-blue-600/30 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        disabled={busy}
+        aria-busy={busy}
+      >
+        {busy && (
+          <span
+            aria-hidden="true"
+            className="size-5 animate-spin rounded-full border-2 border-white/40 border-t-white"
+          />
+        )}
         {mode === "login" ? t("login") : t("signup")}
       </button>
       <Link href={mode === "login" ? "/signup" : "/login"} className="block text-center text-sm text-blue-700 underline">
