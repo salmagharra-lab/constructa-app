@@ -14,22 +14,35 @@ Auth, Storage, Realtime). UI languages: Hebrew, Arabic (RTL) and Thai (LTR).
 
 ## Commands
 
+The repo has two apps, each with its own `package.json`:
+
 ```bash
+cd frontend       # Next.js app (UI + Server Actions)
 npm install
 npm run dev      # http://localhost:3000
 npm run lint
 npm run build    # also type-checks
 npx tsc --noEmit
+
+cd backend        # Express JSON API
+npm install
+npm run dev      # http://localhost:4000 (reads backend/.env)
 ```
 
-Run `npm run lint` and `npm run build` before every commit. There is no test suite yet.
+Run `npm run lint` and `npm run build` in `frontend/` before every commit. There is no test suite yet.
 
 ## Environment
 
-- Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and
+- Copy `frontend/.env.example` to `frontend/.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and
   `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Without them the app shows a setup screen.
 - **Never commit `.env.local` or any key.** Never put the Supabase `service_role` key in the code;
   the app only uses the anon key and relies on RLS.
+- Backend: copy `backend/.env.example` to `backend/.env` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `PORT`).
+  It calls Supabase with the anon key and the caller's own access token, so RLS still applies.
+  The frontend reaches it through the server-only `BACKEND_URL` (`frontend/lib/backend.ts`); when
+  it is unset or the backend fails, the shop page reads Supabase directly.
+- Hosting: Railway project with two environments, `production` (branch `main`) and `dev` (branch
+  `dev`), each with two services: `frontend` (root `/frontend`) and `backend` (root `/backend`).
 - The database schema is in `supabase/migrations/` (run `0001_init.sql`, then `0002_grants_and_shop.sql`,
   in the Supabase SQL editor). 0002 adds table grants (new Supabase projects don't grant them by default)
   and read-only shop tables copied from Neon, shown to managers at `/manager/shop`.
@@ -41,6 +54,8 @@ Run `npm run lint` and `npm run build` before every commit. There is no test sui
 ## Structure
 
 ```
+frontend/                       Next.js app (paths below are inside it, except backend/ and supabase/)
+backend/src/server.js           Express API: /health, /api/shop/summary (managers only)
 app/worker/                     worker mobile screens (check-in, today's tasks, task + photo)
 app/manager/                    manager screens; projects/[id]/{setup,tasks,attendance}
 app/manager/actions.ts          manager Server Actions (all writes from manager forms)
@@ -49,6 +64,7 @@ components/                     UI components (worker/, manager/)
 lib/supabase/                   browser + server clients, env
 lib/time.ts                     site-timezone helpers (APP_TIMEZONE, default Asia/Jerusalem)
 lib/locations.ts                location tree helpers
+lib/backend.ts                  server-only client for the backend (BACKEND_URL)
 messages/{he,ar,th}.json        translations
 supabase/migrations/            schema, RLS policies, RPCs, storage bucket
 middleware.ts                   session refresh + redirect to /login
