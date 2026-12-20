@@ -3,8 +3,9 @@ import { getLocale, getTranslations } from "next-intl/server";
 import Header from "@/components/Header";
 import TaskVideo from "@/components/TaskVideo";
 import CompleteTask from "@/components/worker/CompleteTask";
+import PendingSync from "@/components/worker/PendingSync";
 import { requireRole } from "@/lib/auth";
-import { locationPath } from "@/lib/locations";
+import { locationParts } from "@/lib/locations";
 import { formatDateTime } from "@/lib/time";
 import type { LocationRow, Task } from "@/lib/types";
 
@@ -13,6 +14,7 @@ export default async function WorkerTaskPage({ params }: { params: Promise<{ id:
   const { supabase, profile } = await requireRole("worker");
   const t = await getTranslations("task");
   const tc = await getTranslations("common");
+  const tk = await getTranslations("kinds");
   const locale = await getLocale();
 
   const { data: task } = await supabase.from("tasks").select("*").eq("id", id).maybeSingle<Task>();
@@ -39,6 +41,8 @@ export default async function WorkerTaskPage({ params }: { params: Promise<{ id:
           {tc("back")}
         </Link>
 
+        <PendingSync />
+
         {!task ? (
           <div className="card">{t("notFound")}</div>
         ) : (
@@ -46,7 +50,14 @@ export default async function WorkerTaskPage({ params }: { params: Promise<{ id:
             <div>
               <h1 className="text-2xl font-bold">{task.title}</h1>
               {task.location_id && (
-                <p className="mt-1 text-lg text-stone-600">📍 {locationPath(locations, task.location_id)}</p>
+                <p className="mt-2 flex flex-wrap items-center gap-2">
+                  <span aria-hidden>📍</span>
+                  {locationParts(locations, task.location_id).map((part, i) => (
+                    <span key={i} className="rounded-lg bg-stone-200 px-3 py-1 text-base font-semibold text-stone-900">
+                      {tk(part.kind)} {part.name}
+                    </span>
+                  ))}
+                </p>
               )}
             </div>
 
@@ -54,6 +65,7 @@ export default async function WorkerTaskPage({ params }: { params: Promise<{ id:
               <section className="card">
                 <h2 className="h2">▶ {t("video")}</h2>
                 <TaskVideo url={task.video_url} label={t("openVideo")} />
+                <p className="mt-3 text-sm leading-6 text-stone-800">ℹ️ {t("videoDisclaimer")}</p>
               </section>
             )}
 
