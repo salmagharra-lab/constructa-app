@@ -139,7 +139,7 @@ export default async function TasksPage({
                   </span>
                 </span>
                 {task.status === "done" && (
-                  <Link href={`/manager/projects/${id}#photo-${task.id}`} className="text-sm text-amber-700 underline">
+                  <Link href={`/manager/projects/${id}#photo-${task.id}`} className="text-sm text-blue-700 underline">
                     📷
                   </Link>
                 )}

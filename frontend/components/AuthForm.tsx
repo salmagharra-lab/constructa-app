@@ -126,7 +126,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
       <button className="btn-primary w-full" disabled={busy}>
         {mode === "login" ? t("login") : t("signup")}
       </button>
-      <Link href={mode === "login" ? "/signup" : "/login"} className="block text-center text-sm text-amber-700 underline">
+      <Link href={mode === "login" ? "/signup" : "/login"} className="block text-center text-sm text-blue-700 underline">
         {mode === "login" ? t("noAccount") : t("haveAccount")}
       </Link>
     </form>

@@ -110,7 +110,7 @@ export default async function WorkerHome({ searchParams }: { searchParams: Promi
                       <li key={task.id}>
                         <Link
                           href={`/worker/tasks/${task.id}`}
-                          className={`card flex min-h-20 items-center gap-4 ${isDone ? "bg-green-50" : "active:bg-amber-50"}`}
+                          className={`card flex min-h-20 items-center gap-4 ${isDone ? "bg-green-50" : "active:bg-blue-50"}`}
                         >
                           <span
                             aria-hidden

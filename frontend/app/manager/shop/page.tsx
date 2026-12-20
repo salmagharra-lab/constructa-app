@@ -101,7 +101,7 @@ export default async function ShopPage({
       <main id="main" tabIndex={-1} className="mx-auto max-w-5xl space-y-6 p-4 pb-16">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold">🛒 {t("title")}</h1>
-          <Link href="/manager" className="ms-auto text-sm font-medium text-amber-800 underline">
+          <Link href="/manager" className="ms-auto text-sm font-medium text-blue-800 underline">
             {t("back")}
           </Link>
         </div>

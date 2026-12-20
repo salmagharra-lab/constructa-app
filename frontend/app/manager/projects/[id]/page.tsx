@@ -13,7 +13,7 @@ function Bar({ done, total }: { done: number; total: number }) {
     <div className="flex items-center gap-2">
       <div className="h-3 flex-1 overflow-hidden rounded-full bg-stone-200">
         <div
-          className={`h-full rounded-full ${pct === 100 ? "bg-green-600" : "bg-amber-500"}`}
+          className={`h-full rounded-full ${pct === 100 ? "bg-green-600" : "bg-blue-600"}`}
           style={{ width: `${pct}%` }}
         />
       </div>
