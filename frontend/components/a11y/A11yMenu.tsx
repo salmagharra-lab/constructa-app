@@ -121,7 +121,7 @@ export default function A11yMenu() {
             <button type="button" className="text-sm font-medium underline" onClick={() => update(DEFAULT_A11Y_PREFS)}>
               {t("reset")}
             </button>
-            <Link href="/accessibility" className="text-sm font-medium text-amber-800 underline" onClick={() => setOpen(false)}>
+            <Link href="/accessibility" className="text-sm font-medium text-blue-800 underline" onClick={() => setOpen(false)}>
               {t("statement")}
             </Link>
           </div>

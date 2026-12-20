@@ -24,7 +24,7 @@ export default async function ManagerHome({ searchParams }: { searchParams: Prom
       <Header home="/manager" name={profile.full_name} />
       <main id="main" tabIndex={-1} className="mx-auto max-w-5xl space-y-6 p-4 pb-16">
         <ErrorBanner code={error} />
-        <Link href="/manager/shop" className="card flex items-center gap-3 hover:border-amber-400">
+        <Link href="/manager/shop" className="card flex items-center gap-3 hover:border-blue-400">
           <span aria-hidden className="text-2xl">
             🛒
           </span>
@@ -38,7 +38,7 @@ export default async function ManagerHome({ searchParams }: { searchParams: Prom
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {projects.map((p) => (
                 <li key={p.id}>
-                  <Link href={`/manager/projects/${p.id}`} className="card block hover:border-amber-400">
+                  <Link href={`/manager/projects/${p.id}`} className="card block hover:border-blue-400">
                     <span className="block text-lg font-bold">{p.name}</span>
                     <span className="block text-sm text-stone-500">{p.address || "—"}</span>
                     <span className="mt-2 block text-xs text-stone-500">

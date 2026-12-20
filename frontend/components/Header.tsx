@@ -9,7 +9,7 @@ export default async function Header({ home, name }: { home: string; name?: stri
     <header className="sticky top-0 z-10 border-b border-stone-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2">
         <Link href={home} className="flex items-center gap-2 text-lg font-black tracking-tight">
-          <span className="grid size-8 place-items-center rounded-lg bg-amber-500 text-stone-900" aria-hidden>
+          <span className="grid size-8 place-items-center rounded-lg bg-blue-600 text-white" aria-hidden>
             ▲
           </span>
           {t("appName")}

@@ -23,7 +23,7 @@ export default function ProjectTabs({ projectId }: { projectId: string }) {
             key={tab.href}
             href={tab.href}
             className={`flex min-h-12 shrink-0 items-center gap-1 border-b-4 px-3 font-semibold ${
-              active ? "border-amber-500 text-stone-900" : "border-transparent text-stone-500 hover:text-stone-800"
+              active ? "border-blue-600 text-stone-900" : "border-transparent text-stone-500 hover:text-stone-800"
             }`}
           >
             <span aria-hidden>{tab.icon}</span>
