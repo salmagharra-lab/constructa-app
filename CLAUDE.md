@@ -30,7 +30,13 @@ Run `npm run lint` and `npm run build` before every commit. There is no test sui
   `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Without them the app shows a setup screen.
 - **Never commit `.env.local` or any key.** Never put the Supabase `service_role` key in the code;
   the app only uses the anon key and relies on RLS.
-- The database schema is in `supabase/migrations/0001_init.sql` (run it in the Supabase SQL editor).
+- The database schema is in `supabase/migrations/` (run `0001_init.sql`, then `0002_grants_and_shop.sql`,
+  in the Supabase SQL editor). 0002 adds table grants (new Supabase projects don't grant them by default)
+  and read-only shop tables copied from Neon, shown to managers at `/manager/shop`.
+- Optional owner auto-login: `OWNER_AUTO_LOGIN_EMAIL`, `OWNER_AUTO_LOGIN_PASSWORD` and
+  `OWNER_DEVICE_KEY` (server-only). It works only in a browser that opened `/owner-device?key=...` once
+  (`app/owner-device/route.ts` sets the cookie, `middleware.ts` signs in). Don't base it on the Host or
+  `x-forwarded-for` headers: the dev server passes client-supplied values through.
 
 ## Structure
 
