@@ -8,7 +8,8 @@ import {
   isSupabaseConfigured,
 } from "@/lib/supabase/env";
 
-const PUBLIC_PATHS = ["/login", "/signup", "/accessibility", "/owner-device"];
+// /api/neon/* routes do their own Neon Auth check and return 401 (no redirect to /login).
+const PUBLIC_PATHS = ["/login", "/signup", "/accessibility", "/owner-device", "/api/neon"];
 
 // Owner auto-login (optional, set in .env.local; these are server-only, never NEXT_PUBLIC_).
 // It works only in a browser that holds the owner device cookie, which /owner-device sets after
