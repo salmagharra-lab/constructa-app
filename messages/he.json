@@ -191,7 +191,8 @@
     "addShift": "הוספת משמרת ידנית",
     "totalHours": "סה״כ שעות",
     "by": "בוצע על ידי {name}",
-    "distance": "{m} מ׳ מהאתר"
+    "distance": "{m} מ׳ מהאתר",
+    "shopLink": "נתוני החנות (מ-Neon)"
   },
   "errors": {
     "generic": "משהו השתבש. נסו שוב.",
@@ -205,5 +206,47 @@
     "unit": "דירה",
     "room": "חדר",
     "area": "אזור"
+  },
+  "shop": {
+    "title": "נתוני החנות",
+    "back": "חזרה לפרויקטים",
+    "source": "נתונים שהועתקו מ-Neon: קטגוריות, מוצרים, לקוחות והזמנות. לצפייה בלבד.",
+    "empty": "עדיין אין נתוני חנות. צריך להריץ את קובץ ה-SQL של שלב 2 ב-Supabase.",
+    "stat": {
+      "customers": "לקוחות",
+      "products": "מוצרים",
+      "orders": "הזמנות",
+      "revenue": "הכנסות (ללא מבוטלות)"
+    },
+    "tab": {
+      "orders": "הזמנות",
+      "products": "מוצרים",
+      "customers": "לקוחות"
+    },
+    "status": "סטטוס",
+    "allStatuses": "כל הסטטוסים",
+    "filter": "סינון",
+    "statuses": {
+      "pending": "ממתינה",
+      "paid": "שולמה",
+      "shipped": "נשלחה",
+      "delivered": "נמסרה",
+      "cancelled": "בוטלה"
+    },
+    "date": "תאריך",
+    "customer": "לקוח",
+    "city": "עיר",
+    "items": "פריטים",
+    "total": "סה״כ",
+    "product": "מוצר",
+    "category": "קטגוריה",
+    "price": "מחיר",
+    "stock": "במלאי",
+    "email": "אימייל",
+    "spent": "סה״כ קניות",
+    "pagination": "עמודים",
+    "prev": "הקודם",
+    "next": "הבא",
+    "pageOf": "עמוד {page} מתוך {pages}"
   }
 }
