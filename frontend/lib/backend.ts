@@ -2,6 +2,7 @@
 /**
  * The backend service (../backend). Server-only: set BACKEND_URL (no trailing slash),
  * e.g. http://localhost:4000 locally or the backend's Railway URL.
+ * Unset or unreachable, the manager home page simply hides the totals.
  */
 export const BACKEND_URL = (process.env.BACKEND_URL ?? "").replace(/\/+$/, "");
 

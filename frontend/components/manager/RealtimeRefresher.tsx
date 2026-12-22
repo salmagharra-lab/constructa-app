@@ -1,32 +1,46 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { useEffect } from "react";
 
-/** Re-renders the server page whenever attendance or tasks of the project change. */
+const CHECK_EVERY_MS = 5000;
+const HOURS_EVERY_MS = 60000;
+
+/** Re-renders the server page a few seconds after attendance or tasks of the project change. */
 export default function RealtimeRefresher({ projectId, label }: { projectId: string; label: string }) {
   const router = useRouter();
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const supabase = createClient();
-    const refresh = () => {
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => router.refresh(), 400);
-    };
-    const filter = `project_id=eq.${projectId}`;
-    const channel = supabase
-      .channel(`project-${projectId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "attendance", filter }, refresh)
-      .on("postgres_changes", { event: "*", schema: "public", table: "tasks", filter }, refresh)
-      .subscribe();
+    let alive = true;
+    let checking = false;
+    let last: string | null = null;
+
+    async function check() {
+      if (checking || document.hidden) return; // a background tab doesn't keep the database awake
+      checking = true;
+      try {
+        const res = await fetch(`/api/projects/${projectId}/version`, { cache: "no-store" });
+        if (!res.ok || !alive) return;
+        const { version } = (await res.json()) as { version: string };
+        if (last !== null && version !== last) router.refresh();
+        last = version;
+      } catch {
+        // No reception: try again on the next tick.
+      } finally {
+        checking = false;
+      }
+    }
+
+    void check();
+    const poll = setInterval(check, CHECK_EVERY_MS);
     // Also refresh hours every minute.
-    const tick = setInterval(() => router.refresh(), 60000);
+    const hours = setInterval(() => !document.hidden && router.refresh(), HOURS_EVERY_MS);
+    document.addEventListener("visibilitychange", check);
     return () => {
-      clearInterval(tick);
-      if (timer.current) clearTimeout(timer.current);
-      supabase.removeChannel(channel);
+      alive = false;
+      clearInterval(poll);
+      clearInterval(hours);
+      document.removeEventListener("visibilitychange", check);
     };
   }, [projectId, router]);
 

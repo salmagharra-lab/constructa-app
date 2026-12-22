@@ -17,8 +17,8 @@
     "close": "إغلاق"
   },
   "setup": {
-    "title": "يجب ربط Supabase",
-    "body": "أنشئ ملف .env.local يحتوي على NEXT_PUBLIC_SUPABASE_URL و NEXT_PUBLIC_SUPABASE_ANON_KEY، وشغّل ملف SQL الموجود في المجلد supabase/migrations، ثم أعد تشغيل الخادم. التعليمات الكاملة في ملف README."
+    "title": "يجب ربط Neon",
+    "body": "أنشئ ملف .env.local حسب الملف .env.example، وأدخل فيه العناوين من مشروع Neon، ثم أعد تشغيل الخادم. التعليمات الكاملة في ملف README."
   },
   "a11y": {
     "menu": "قائمة الإتاحة",
@@ -78,7 +78,7 @@
     "signup": "تسجيل",
     "email": "البريد الإلكتروني",
     "password": "كلمة المرور",
-    "passwordHint": "6 أحرف على الأقل",
+    "passwordHint": "8 أحرف على الأقل",
     "fullName": "الاسم الكامل",
     "role": "الدور",
     "roleManager": "مقاول / مدير عمل",
@@ -86,7 +86,7 @@
     "noAccount": "ليس لديك حساب؟ سجّل الآن",
     "haveAccount": "لديك حساب؟ ادخل",
     "loginError": "البريد الإلكتروني أو كلمة المرور غير صحيحة",
-    "checkEmail": "أرسلنا لك رسالة تأكيد. بعد التأكيد يمكنك الدخول."
+    "emailExists": "يوجد حساب بهذا البريد الإلكتروني. يمكنك تسجيل الدخول."
   },
   "worker": {
     "hello": "مرحبًا {name}",
@@ -228,6 +228,13 @@
       "edited_shift": "تم تعديل ساعات الحضور يدويًا",
       "edge_of_radius": "دخول عند حافة النطاق: {meters} م من {radius} م",
       "overdue_tasks": "{count} مهام متأخرة وما زالت مفتوحة"
+    },
+    "overview": {
+      "title": "الوضع العام الآن",
+      "onSite": "عمال في المواقع",
+      "tasksToday": "مهام اليوم",
+      "overdue": "مهام متأخرة",
+      "projects": "المشاريع"
     }
   },
   "errors": {

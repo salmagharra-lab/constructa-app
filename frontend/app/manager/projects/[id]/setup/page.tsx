@@ -24,17 +24,17 @@ export default async function SetupPage({
 }) {
   const { id } = await params;
   const { error } = await searchParams;
-  const { supabase } = await requireRole("manager");
+  const { db } = await requireRole("manager");
   const t = await getTranslations("manager");
   const tc = await getTranslations("common");
   const tk = await getTranslations("kinds");
   const back = `/manager/projects/${id}/setup`;
 
   const [{ data: project }, { data: locRows }, { data: teams }, { data: members }] = await Promise.all([
-    supabase.from("projects").select("*").eq("id", id).single<Project>(),
-    supabase.from("locations").select("*").eq("project_id", id).returns<LocationRow[]>(),
-    supabase.from("teams").select("*").eq("project_id", id).order("name").returns<Team[]>(),
-    supabase
+    db.from("projects").select("*").eq("id", id).single<Project>(),
+    db.from("locations").select("*").eq("project_id", id).returns<LocationRow[]>(),
+    db.from("teams").select("*").eq("project_id", id).order("name").returns<Team[]>(),
+    db
       .from("project_members")
       .select("user_id, team_id, profiles(full_name, email)")
       .eq("project_id", id)

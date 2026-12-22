@@ -17,8 +17,8 @@
     "close": "ปิด"
   },
   "setup": {
-    "title": "ต้องเชื่อมต่อ Supabase",
-    "body": "สร้างไฟล์ .env.local ที่มี NEXT_PUBLIC_SUPABASE_URL และ NEXT_PUBLIC_SUPABASE_ANON_KEY รันไฟล์ SQL ในโฟลเดอร์ supabase/migrations แล้วรีสตาร์ทเซิร์ฟเวอร์ ดูคำแนะนำทั้งหมดใน README"
+    "title": "ต้องเชื่อมต่อ Neon",
+    "body": "สร้างไฟล์ .env.local ตามไฟล์ .env.example ใส่ที่อยู่จากโปรเจกต์ Neon แล้วรีสตาร์ทเซิร์ฟเวอร์ ดูคำแนะนำทั้งหมดใน README"
   },
   "a11y": {
     "menu": "เมนูการเข้าถึง",
@@ -78,7 +78,7 @@
     "signup": "สมัครใช้งาน",
     "email": "อีเมล",
     "password": "รหัสผ่าน",
-    "passwordHint": "อย่างน้อย 6 ตัวอักษร",
+    "passwordHint": "อย่างน้อย 8 ตัวอักษร",
     "fullName": "ชื่อ-นามสกุล",
     "role": "ตำแหน่ง",
     "roleManager": "ผู้รับเหมา / หัวหน้างาน",
@@ -86,7 +86,7 @@
     "noAccount": "ยังไม่มีบัญชี? สมัครใช้งาน",
     "haveAccount": "มีบัญชีแล้ว? เข้าสู่ระบบ",
     "loginError": "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
-    "checkEmail": "เราส่งอีเมลยืนยันให้คุณแล้ว ยืนยันแล้วจึงเข้าสู่ระบบได้"
+    "emailExists": "มีบัญชีที่ใช้อีเมลนี้แล้ว เข้าสู่ระบบได้เลย"
   },
   "worker": {
     "hello": "สวัสดี {name}",
@@ -228,6 +228,13 @@
       "edited_shift": "แก้ไขชั่วโมงทำงานด้วยตนเอง",
       "edge_of_radius": "ลงเวลาเข้าที่ขอบรัศมี: {meters} ม. จาก {radius} ม.",
       "overdue_tasks": "{count} งานเลยกำหนดและยังไม่ปิด"
+    },
+    "overview": {
+      "title": "ภาพรวมตอนนี้",
+      "onSite": "คนงานในไซต์",
+      "tasksToday": "งานวันนี้",
+      "overdue": "งานที่เลยกำหนด",
+      "projects": "โครงการ"
     }
   },
   "errors": {

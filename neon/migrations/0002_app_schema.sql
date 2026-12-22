@@ -1,5 +1,7 @@
--- CONSTRUCTA — initial schema
--- Run in the Supabase SQL editor (or with `supabase db push`).
+-- CONSTRUCTA — application schema for Neon (Postgres + Neon Auth + Data API).
+-- Already applied to the Neon project "אתר בנייה" (branches production and dev). Run it only on a new
+-- project, after enabling Neon Auth and the Data API (they create neon_auth."user" and the
+-- "authenticated" role). Never edit it after it was applied: schema changes go in a new file.
 
 create extension if not exists pgcrypto;
 
@@ -14,7 +16,7 @@ create type public.task_status as enum ('open', 'done');
 -- Tables
 -- ---------------------------------------------------------------------------
 create table public.profiles (
-  id          uuid primary key references auth.users (id) on delete cascade,
+  id          uuid primary key references neon_auth."user" (id) on delete cascade,
   email       text,
   full_name   text not null default '',
   role        public.user_role not null default 'worker',
@@ -99,24 +101,28 @@ create index attendance_project_in_idx on public.attendance (project_id, check_i
 -- ---------------------------------------------------------------------------
 -- Helper functions (security definer so RLS policies don't recurse)
 -- ---------------------------------------------------------------------------
+-- The signed-in user's id, from the token the Data API has verified.
+create or replace function public.uid() returns uuid
+language sql stable as $$ select nullif(current_setting('request.jwt.claims', true)::json->>'sub','')::uuid $$;
+
 create or replace function public.is_manager() returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from profiles where id = auth.uid() and role = 'manager');
+  select exists (select 1 from profiles where id = public.uid() and role = 'manager');
 $$;
 
 create or replace function public.is_project_owner(p uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from projects where id = p and owner_id = auth.uid());
+  select exists (select 1 from projects where id = p and owner_id = public.uid());
 $$;
 
 create or replace function public.is_project_member(p uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from project_members where project_id = p and user_id = auth.uid());
+  select exists (select 1 from project_members where project_id = p and user_id = public.uid());
 $$;
 
 create or replace function public.my_team(p uuid) returns uuid
 language sql stable security definer set search_path = public as $$
-  select team_id from project_members where project_id = p and user_id = auth.uid();
+  select team_id from project_members where project_id = p and user_id = public.uid();
 $$;
 
 -- Is the current user allowed to see this task as a worker?
@@ -124,7 +130,7 @@ create or replace function public.task_visible_to_me(t public.tasks) returns boo
 language sql stable security definer set search_path = public as $$
   select is_project_member(t.project_id)
      and (
-       t.assignee_id = auth.uid()
+       t.assignee_id = public.uid()
        or (t.team_id is not null and t.team_id = my_team(t.project_id))
        or (t.assignee_id is null and t.team_id is null)
      );
@@ -140,27 +146,31 @@ returns double precision language sql immutable as $$
 $$;
 
 -- ---------------------------------------------------------------------------
--- New user -> profile (role/name/language come from sign-up metadata)
+-- First sign-in -> profile. The app calls it after every sign-in; once the profile exists it is
+-- returned unchanged, so the role chosen at sign-up can't be changed later.
 -- ---------------------------------------------------------------------------
-create or replace function public.handle_new_user() returns trigger
-language plpgsql security definer set search_path = public as $$
+create or replace function public.ensure_profile(p_full_name text default '', p_role text default 'worker', p_language text default 'he')
+returns public.profiles
+language plpgsql security definer set search_path = public as $
+declare
+  v_user neon_auth."user";
+  v_row  profiles;
 begin
+  if public.uid() is null then raise exception 'not_authenticated'; end if;
+  select * into v_row from profiles where id = public.uid();
+  if v_row.id is not null then return v_row; end if;
+  select * into v_user from neon_auth."user" where id = public.uid();
+  if v_user.id is null then raise exception 'not_authenticated'; end if;
   insert into profiles (id, email, full_name, role, language)
   values (
-    new.id,
-    new.email,
-    coalesce(new.raw_user_meta_data ->> 'full_name', ''),
-    case when new.raw_user_meta_data ->> 'role' = 'manager' then 'manager'::user_role else 'worker'::user_role end,
-    case when new.raw_user_meta_data ->> 'language' in ('he', 'ar', 'th')
-         then new.raw_user_meta_data ->> 'language' else 'he' end
-  );
-  return new;
+    v_user.id, v_user.email, coalesce(nullif(trim(p_full_name), ''), v_user.name, ''),
+    case when p_role = 'manager' then 'manager'::user_role else 'worker'::user_role end,
+    case when p_language in ('he', 'ar', 'th') then p_language else 'he' end
+  )
+  returning * into v_row;
+  return v_row;
 end;
-$$;
-
-create trigger on_auth_user_created
-  after insert on auth.users
-  for each row execute function public.handle_new_user();
+$;
 
 -- ---------------------------------------------------------------------------
 -- Row Level Security
@@ -175,27 +185,26 @@ alter table public.attendance      enable row level security;
 
 -- profiles: see yourself; managers see members of their projects.
 create policy profiles_select on public.profiles for select to authenticated using (
-  id = auth.uid()
+  id = public.uid()
   or exists (
     select 1 from project_members pm join projects p on p.id = pm.project_id
-    where pm.user_id = profiles.id and p.owner_id = auth.uid()
+    where pm.user_id = profiles.id and p.owner_id = public.uid()
   )
 );
 create policy profiles_update on public.profiles for update to authenticated
-  using (id = auth.uid()) with check (id = auth.uid());
+  using (id = public.uid()) with check (id = public.uid());
 -- Users may change only their name and language, never their role.
-revoke update on public.profiles from authenticated, anon;
 grant update (full_name, language) on public.profiles to authenticated;
 
 -- projects
 create policy projects_select on public.projects for select to authenticated
-  using (owner_id = auth.uid() or is_project_member(id));
+  using (owner_id = public.uid() or is_project_member(id));
 create policy projects_insert on public.projects for insert to authenticated
-  with check (owner_id = auth.uid() and is_manager());
+  with check (owner_id = public.uid() and is_manager());
 create policy projects_update on public.projects for update to authenticated
-  using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+  using (owner_id = public.uid()) with check (owner_id = public.uid());
 create policy projects_delete on public.projects for delete to authenticated
-  using (owner_id = auth.uid());
+  using (owner_id = public.uid());
 
 -- teams
 create policy teams_select on public.teams for select to authenticated
@@ -205,7 +214,7 @@ create policy teams_write on public.teams for all to authenticated
 
 -- project_members
 create policy members_select on public.project_members for select to authenticated
-  using (user_id = auth.uid() or is_project_owner(project_id));
+  using (user_id = public.uid() or is_project_owner(project_id));
 create policy members_write on public.project_members for all to authenticated
   using (is_project_owner(project_id)) with check (is_project_owner(project_id));
 
@@ -223,7 +232,7 @@ create policy tasks_write on public.tasks for all to authenticated
 
 -- attendance: workers read their own (writes go through RPCs); managers read/edit for their projects.
 create policy attendance_select on public.attendance for select to authenticated
-  using (user_id = auth.uid() or is_project_owner(project_id));
+  using (user_id = public.uid() or is_project_owner(project_id));
 create policy attendance_owner_insert on public.attendance for insert to authenticated
   with check (is_project_owner(project_id));
 create policy attendance_owner_update on public.attendance for update to authenticated
@@ -244,9 +253,9 @@ declare
   v_dist double precision;
   v_row  attendance;
 begin
-  if auth.uid() is null then raise exception 'not_authenticated'; end if;
+  if public.uid() is null then raise exception 'not_authenticated'; end if;
   if not is_project_member(p_project) then raise exception 'not_member'; end if;
-  if exists (select 1 from attendance where user_id = auth.uid() and check_out_at is null) then
+  if exists (select 1 from attendance where user_id = public.uid() and check_out_at is null) then
     raise exception 'already_checked_in';
   end if;
 
@@ -257,7 +266,7 @@ begin
   end if;
 
   insert into attendance (user_id, project_id, check_in_lat, check_in_lng, check_in_distance_m)
-  values (auth.uid(), p_project, p_lat, p_lng, round(v_dist)::int)
+  values (public.uid(), p_project, p_lat, p_lng, round(v_dist)::int)
   returning * into v_row;
   return v_row;
 end;
@@ -269,7 +278,7 @@ language plpgsql security definer set search_path = public as $$
 declare v_row attendance;
 begin
   update attendance set check_out_at = now()
-  where user_id = auth.uid() and check_out_at is null
+  where user_id = public.uid() and check_out_at is null
   returning * into v_row;
   if v_row.id is null then raise exception 'not_checked_in'; end if;
   return v_row;
@@ -290,7 +299,7 @@ begin
   end if;
 
   update tasks
-     set status = 'done', completed_at = now(), completed_by = auth.uid(), photo_path = p_photo_path
+     set status = 'done', completed_at = now(), completed_by = public.uid(), photo_path = p_photo_path
    where id = p_task
   returning * into v_task;
   return v_task;
@@ -314,11 +323,6 @@ begin
 end;
 $$;
 
-revoke execute on function public.check_in(uuid, double precision, double precision) from anon;
-revoke execute on function public.check_out() from anon;
-revoke execute on function public.complete_task(uuid, text) from anon;
-revoke execute on function public.add_member_by_email(uuid, text, uuid) from anon;
-
 -- ---------------------------------------------------------------------------
 -- Progress per location, rolled up the tree (respects RLS of the caller)
 -- ---------------------------------------------------------------------------
@@ -337,29 +341,27 @@ left join public.tasks tk on tk.location_id = tree.id
 group by l.id;
 
 -- ---------------------------------------------------------------------------
--- Realtime (manager dashboard refreshes live)
+-- Privileges: signed-in users only. RLS decides which rows.
 -- ---------------------------------------------------------------------------
-alter publication supabase_realtime add table public.attendance, public.tasks;
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.projects, public.teams, public.project_members,
+  public.locations, public.tasks, public.attendance to authenticated;
+grant select on public.profiles, public.location_progress to authenticated;
+grant update (full_name, language) on public.profiles to authenticated;
 
--- ---------------------------------------------------------------------------
--- Storage: private bucket for task photos, path = <project_id>/<task_id>/<file>
--- ---------------------------------------------------------------------------
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('task-photos', 'task-photos', false, 10485760, array['image/jpeg', 'image/png', 'image/webp'])
-on conflict (id) do nothing;
+revoke execute on function public.uid(), public.is_manager(), public.is_project_owner(uuid),
+  public.is_project_member(uuid), public.my_team(uuid), public.task_visible_to_me(public.tasks),
+  public.haversine_m(double precision, double precision, double precision, double precision),
+  public.ensure_profile(text, text, text), public.check_in(uuid, double precision, double precision),
+  public.check_out(), public.complete_task(uuid, text), public.add_member_by_email(uuid, text, uuid)
+  from public;
+grant execute on function public.uid(), public.is_manager(), public.is_project_owner(uuid),
+  public.is_project_member(uuid), public.my_team(uuid), public.task_visible_to_me(public.tasks),
+  public.haversine_m(double precision, double precision, double precision, double precision),
+  public.ensure_profile(text, text, text), public.check_in(uuid, double precision, double precision),
+  public.check_out(), public.complete_task(uuid, text), public.add_member_by_email(uuid, text, uuid)
+  to authenticated;
 
-create or replace function public.photo_project(object_name text) returns uuid
-language plpgsql immutable as $$
-begin
-  return (storage.foldername(object_name))[1]::uuid;
-exception when others then
-  return null;
-end;
-$$;
-
-create policy task_photos_insert on storage.objects for insert to authenticated
-  with check (bucket_id = 'task-photos' and public.is_project_member(public.photo_project(name)));
-create policy task_photos_select on storage.objects for select to authenticated
-  using (bucket_id = 'task-photos' and (
-    public.is_project_member(public.photo_project(name)) or public.is_project_owner(public.photo_project(name))
-  ));
+-- Task photos: a private Object Storage bucket named "task-photos" (create it in the Neon Console).
+-- Path = <project_id>/<task_id>/<file>. Only the app server reads and writes it, after checking
+-- through RLS that the signed-in user may see the task.
