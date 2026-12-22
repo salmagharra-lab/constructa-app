@@ -39,13 +39,12 @@ Run `npm run lint` and `npm run build` in `frontend/` before every commit. There
   the app only uses the anon key and relies on RLS.
 - Backend: copy `backend/.env.example` to `backend/.env` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `PORT`).
   It calls Supabase with the anon key and the caller's own access token, so RLS still applies.
-  The frontend reaches it through the server-only `BACKEND_URL` (`frontend/lib/backend.ts`); when
-  it is unset or the backend fails, the shop page reads Supabase directly.
+  The frontend reaches it through the server-only `BACKEND_URL` (`frontend/lib/backend.ts`).
 - Hosting: Railway project with two environments, `production` (branch `main`) and `dev` (branch
   `dev`), each with two services: `frontend` (root `/frontend`) and `backend` (root `/backend`).
 - The database schema is in `supabase/migrations/` (run `0001_init.sql`, then `0002_grants_and_shop.sql`,
   in the Supabase SQL editor). 0002 adds table grants (new Supabase projects don't grant them by default)
-  and read-only shop tables copied from Neon, shown to managers at `/manager/shop`.
+  and practice shop tables that the app no longer uses.
 - Optional owner auto-login: `OWNER_AUTO_LOGIN_EMAIL`, `OWNER_AUTO_LOGIN_PASSWORD` and
   `OWNER_DEVICE_KEY` (server-only). It works only in a browser that opened `/owner-device?key=...` once
   (`app/owner-device/route.ts` sets the cookie, `middleware.ts` signs in). Don't base it on the Host or
@@ -55,7 +54,7 @@ Run `npm run lint` and `npm run build` in `frontend/` before every commit. There
 
 ```
 frontend/                       Next.js app (paths below are inside it, except backend/ and supabase/)
-backend/src/server.js           Express API: /health, /api/shop/summary (managers only)
+backend/src/server.js           Express API: /health
 app/worker/                     worker mobile screens (check-in, today's tasks, task + photo)
 app/manager/                    manager screens; projects/[id]/{setup,tasks,attendance}
 app/manager/actions.ts          manager Server Actions (all writes from manager forms)

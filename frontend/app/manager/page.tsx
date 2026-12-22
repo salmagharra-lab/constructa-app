@@ -24,12 +24,6 @@ export default async function ManagerHome({ searchParams }: { searchParams: Prom
       <Header home="/manager" name={profile.full_name} />
       <main id="main" tabIndex={-1} className="mx-auto max-w-5xl space-y-6 p-4 pb-16">
         <ErrorBanner code={error} />
-        <Link href="/manager/shop" className="card flex items-center gap-3 hover:border-blue-400">
-          <span aria-hidden className="text-2xl">
-            🛒
-          </span>
-          <span className="font-bold">{t("shopLink")}</span>
-        </Link>
         <section>
           <h1 className="mb-3 text-2xl font-bold">{t("projects")}</h1>
           {!projects?.length ? (
