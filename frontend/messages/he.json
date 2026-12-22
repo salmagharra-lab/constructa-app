@@ -105,7 +105,18 @@
     "todayTasks": "המשימות שלי היום",
     "noTasks": "אין משימות להיום",
     "doneCount": "{done} מתוך {total} הושלמו",
-    "sendError": "השליחה נכשלה. בדוק את החיבור לאינטרנט ונסה שוב."
+    "sendError": "השליחה נכשלה. בדוק את החיבור לאינטרנט ונסה שוב.",
+    "statusCheckedIn": "רשום באתר",
+    "statusInside": "בתוך הרדיוס",
+    "statusOutside": "מחוץ לרדיוס",
+    "statusPending": "ממתין לסנכרון",
+    "distanceFromSite": "{m} מ׳ מהאתר",
+    "siteRadius": "רדיוס האתר: {m} מ׳",
+    "checkLocation": "בדוק מיקום",
+    "offlineNow": "אין חיבור לאינטרנט",
+    "offlineNote": "מה שתסגור יישמר במכשיר וישלח אוטומטית כשהחיבור יחזור.",
+    "pendingBanner": "משימות שמורות במכשיר וממתינות לשליחה: {count}",
+    "syncing": "שולח…"
   },
   "task": {
     "instructions": "הנחיות",
@@ -120,7 +131,16 @@
     "completedAt": "הושלמה ב-{time}",
     "photoRequired": "חובה לצלם תמונה כדי לסגור משימה.",
     "notFound": "המשימה לא נמצאה.",
-    "overdue": "באיחור"
+    "overdue": "באיחור",
+    "statusOpen": "לביצוע",
+    "pendingSync": "ממתין לסנכרון",
+    "savedLocally": "נשמר במכשיר וישלח אוטומטית כשהחיבור יחזור.",
+    "uploadFailed": "שליחת התמונה נכשלה. התמונה שמורה במכשיר, אפשר לנסות שוב.",
+    "confirmSend": "אשר ושלח",
+    "disclaimer": "התמונה וסימון ✓ הם תיעוד בלבד, ולא אישור איכות או בטיחות.",
+    "videoDisclaimer": "סרטון ההדרכה אינו מחליף הכשרה או הסמכה נדרשת.",
+    "offlineKeep": "אין חיבור. התמונה תישמר ותישלח כשהחיבור יחזור.",
+    "location": "מיקום"
   },
   "manager": {
     "projects": "הפרויקטים שלי",
@@ -192,7 +212,24 @@
     "totalHours": "סה״כ שעות",
     "by": "בוצע על ידי {name}",
     "distance": "{m} מ׳ מהאתר",
-    "shopLink": "נתוני החנות (מ-Neon)"
+    "shopLink": "נתוני החנות (מ-Neon)",
+    "totalHoursToday": "סה״כ שעות היום",
+    "exceptionsTitle": "חריגות לבדיקה",
+    "exceptionsHint": "לבדיקת המנהל בלבד. לא חוסם ולא משנה משימות שנסגרו בשטח.",
+    "exceptionsNone": "אין חריגות כרגע",
+    "fixAttendance": "לתיקון נוכחות",
+    "exceptionKind": {
+      "hours": "שעות",
+      "geofence": "גבול האתר (Geofence)",
+      "tasks": "משימות"
+    },
+    "exception": {
+      "long_open_shift": "משמרת פתוחה {hours} שעות, ייתכן שנשכח לצאת",
+      "long_shift": "משמרת ארוכה: {hours} שעות",
+      "edited_shift": "שעות הנוכחות נערכו ידנית",
+      "edge_of_radius": "כניסה בקצה הרדיוס: {meters} מ׳ מתוך {radius} מ׳",
+      "overdue_tasks": "{count} משימות באיחור ועדיין פתוחות"
+    }
   },
   "errors": {
     "generic": "משהו השתבש. נסו שוב.",

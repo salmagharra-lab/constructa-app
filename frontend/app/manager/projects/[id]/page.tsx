@@ -1,6 +1,9 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import ExceptionsQueue from "@/components/manager/ExceptionsQueue";
 import RealtimeRefresher from "@/components/manager/RealtimeRefresher";
+import StatTiles from "@/components/manager/StatTiles";
 import { requireRole } from "@/lib/auth";
+import { buildExceptions } from "@/lib/exceptions";
 import { flattenTree, locationPath } from "@/lib/locations";
 import { formatDateTime, formatTime, hoursBetween, localDateString, startOfLocalDay } from "@/lib/time";
 import type { Attendance, LocationProgress, LocationRow, Member, Task } from "@/lib/types";
@@ -59,8 +62,15 @@ export default async function ProjectDashboard({
   }
   if (galleryWorker) galleryQuery = galleryQuery.eq("completed_by", galleryWorker);
 
-  const [{ data: shifts }, { data: progress }, { data: allTasks }, { data: photos }, { data: members }, { data: locRows }] =
-    await Promise.all([
+  const [
+    { data: shifts },
+    { data: progress },
+    { data: allTasks },
+    { data: photos },
+    { data: members },
+    { data: locRows },
+    { data: site },
+  ] = await Promise.all([
       supabase
         .from("attendance")
         .select("*, profiles!attendance_user_id_fkey(full_name, email)")
@@ -69,7 +79,7 @@ export default async function ProjectDashboard({
         .order("check_in_at")
         .returns<AttendanceWithName[]>(),
       supabase.from("location_progress").select("*").eq("project_id", id).returns<LocationProgress[]>(),
-      supabase.from("tasks").select("status").eq("project_id", id).returns<Pick<Task, "status">[]>(),
+      supabase.from("tasks").select("status, due_date").eq("project_id", id).returns<Pick<Task, "status" | "due_date">[]>(),
       galleryQuery.returns<Task[]>(),
       supabase
         .from("project_members")
@@ -77,6 +87,7 @@ export default async function ProjectDashboard({
         .eq("project_id", id)
         .returns<Member[]>(),
       supabase.from("locations").select("*").eq("project_id", id).returns<LocationRow[]>(),
+      supabase.from("projects").select("radius_m").eq("id", id).maybeSingle<{ radius_m: number }>(),
     ]);
 
   // Hours per worker today (shifts that started before midnight are counted from midnight).
@@ -93,9 +104,25 @@ export default async function ProjectDashboard({
   const onSite = [...perWorker.values()].filter((w) => w.onSite);
   const worked = [...perWorker.values()].sort((a, b) => b.hours - a.hours);
 
+  const exceptions = buildExceptions({
+    shifts: (shifts ?? []).map((s) => ({
+      id: s.id,
+      worker: s.profiles?.full_name || s.profiles?.email || "—",
+      checkInAt: s.check_in_at,
+      checkOutAt: s.check_out_at,
+      checkInDistanceM: s.check_in_distance_m,
+      editedAt: s.edited_at,
+    })),
+    radiusM: site?.radius_m ?? 0,
+    overdueTasks: allTasks?.filter((x) => x.status === "open" && x.due_date < today).length ?? 0,
+    now,
+    dayStartIso: dayStart,
+  });
+  const totalHours = worked.reduce((sum, w) => sum + w.hours, 0);
   const totalTasks = allTasks?.length ?? 0;
   const doneTasks = allTasks?.filter((x) => x.status === "done").length ?? 0;
   const tree = flattenTree(progress ?? []).filter((l) => l.depth <= 2);
+  const overallPct = totalTasks ? Math.round((doneTasks / totalTasks) * 100) : 0;
 
   const paths = (photos ?? []).map((p) => p.photo_path!).filter(Boolean);
   const { data: signed } = paths.length
@@ -112,6 +139,10 @@ export default async function ProjectDashboard({
       <div className="flex justify-end">
         <RealtimeRefresher projectId={id} label={t("live")} />
       </div>
+
+      <StatTiles onSite={onSite.length} totalHours={totalHours} progressPct={overallPct} exceptions={exceptions.length} />
+
+      <ExceptionsQueue items={exceptions} projectId={id} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="card">
