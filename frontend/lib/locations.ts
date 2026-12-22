@@ -35,3 +35,20 @@ export function flattenTree<T extends Node & Pick<LocationRow, "sort">>(rows: T[
   walk(null, 0);
   return out;
 }
+
+/** Same as `locationPath`, but keeps each level's kind so the UI can show "Floor 3" chips. */
+export function locationParts(
+  locations: (Node & Pick<LocationRow, "kind">)[],
+  id: string | null,
+): { kind: LocationRow["kind"]; name: string }[] {
+  if (!id) return [];
+  const byId = new Map(locations.map((l) => [l.id, l]));
+  const parts: { kind: LocationRow["kind"]; name: string }[] = [];
+  let cur = byId.get(id);
+  let guard = 0;
+  while (cur && guard++ < 20) {
+    parts.unshift({ kind: cur.kind, name: cur.name });
+    cur = cur.parent_id ? byId.get(cur.parent_id) : undefined;
+  }
+  return parts;
+}

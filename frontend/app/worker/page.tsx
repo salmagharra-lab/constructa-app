@@ -2,8 +2,10 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import Header from "@/components/Header";
 import CheckInPanel from "@/components/worker/CheckInPanel";
+import PendingSync from "@/components/worker/PendingSync";
+import TaskCard from "@/components/worker/TaskCard";
 import { requireRole } from "@/lib/auth";
-import { locationPath } from "@/lib/locations";
+import { locationParts } from "@/lib/locations";
 import { localDateString } from "@/lib/time";
 import type { Attendance, LocationRow, Project, Task } from "@/lib/types";
 
@@ -12,7 +14,6 @@ type Membership = { project_id: string; projects: Project | null };
 export default async function WorkerHome({ searchParams }: { searchParams: Promise<{ project?: string }> }) {
   const { supabase, profile } = await requireRole("worker");
   const t = await getTranslations("worker");
-  const tt = await getTranslations("task");
   const locale = await getLocale();
   const { project: projectParam } = await searchParams;
 
@@ -55,7 +56,10 @@ export default async function WorkerHome({ searchParams }: { searchParams: Promi
     tasks = (taskRows ?? []).filter((task) => task.due_date === today || task.status === "open");
     locations = locRows ?? [];
   }
+  // Open tasks first (oldest first), finished ones below: the worker sees what is left to do.
+  tasks.sort((a, b) => Number(a.status === "done") - Number(b.status === "done") || a.due_date.localeCompare(b.due_date));
   const done = tasks.filter((task) => task.status === "done").length;
+  const pct = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
 
   return (
     <>
@@ -81,10 +85,13 @@ export default async function WorkerHome({ searchParams }: { searchParams: Promi
               </nav>
             )}
 
+            <PendingSync />
+
             <CheckInPanel
               projectId={project.id}
               projectName={project.name}
               address={project.address}
+              site={{ lat: project.lat, lng: project.lng, radiusM: project.radius_m }}
               openShift={openShift ? { projectId: openShift.project_id, checkInAt: openShift.check_in_at } : null}
               otherProjectName={
                 openShift && openShift.project_id !== project.id
@@ -93,54 +100,43 @@ export default async function WorkerHome({ searchParams }: { searchParams: Promi
               }
             />
 
-            <section>
-              <div className="mb-2 flex items-baseline justify-between">
-                <h2 className="text-xl font-bold">{t("todayTasks")}</h2>
+            <section aria-labelledby="today-tasks" className="space-y-3">
+              <div>
+                <div className="mb-2 flex items-baseline justify-between gap-3">
+                  <h2 id="today-tasks" className="text-2xl font-bold">
+                    {t("todayTasks")}
+                  </h2>
+                  {tasks.length > 0 && <span className="text-lg font-bold tabular-nums">{t("doneCount", { done, total: tasks.length })}</span>}
+                </div>
                 {tasks.length > 0 && (
-                  <span className="text-sm text-stone-500">{t("doneCount", { done, total: tasks.length })}</span>
+                  <div
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={pct}
+                    aria-label={t("todayTasks")}
+                    className="h-4 overflow-hidden rounded-full bg-stone-300"
+                  >
+                    <div className={`h-full rounded-full ${pct === 100 ? "bg-green-700" : "bg-blue-700"}`} style={{ width: `${pct}%` }} />
+                  </div>
                 )}
               </div>
               {tasks.length === 0 ? (
-                <div className="card text-center text-lg text-stone-500">{t("noTasks")}</div>
+                <div className="card text-center text-lg text-stone-700">{t("noTasks")}</div>
               ) : (
                 <ul className="space-y-3">
-                  {tasks.map((task) => {
-                    const isDone = task.status === "done";
-                    return (
-                      <li key={task.id}>
-                        <Link
-                          href={`/worker/tasks/${task.id}`}
-                          className={`card flex min-h-20 items-center gap-4 ${isDone ? "bg-green-50" : "active:bg-blue-50"}`}
-                        >
-                          <span
-                            aria-hidden
-                            className={`grid size-12 shrink-0 place-items-center rounded-full text-2xl font-bold ${
-                              isDone ? "bg-green-600 text-white" : "border-4 border-stone-300 text-stone-300"
-                            }`}
-                          >
-                            {isDone ? "✓" : ""}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className={`block text-lg font-semibold ${isDone ? "text-green-900" : ""}`}>
-                              {task.title}
-                            </span>
-                            <span className="block truncate text-sm text-stone-500">
-                              {task.location_id ? `📍 ${locationPath(locations, task.location_id)}` : ""}
-                              {task.video_url ? " · ▶" : ""}
-                            </span>
-                            {!isDone && task.due_date < today && (
-                              <span className="mt-1 inline-block rounded bg-red-100 px-2 text-xs font-semibold text-red-700">
-                                {tt("overdue")} · {new Date(task.due_date).toLocaleDateString(locale)}
-                              </span>
-                            )}
-                          </span>
-                          <span aria-hidden className="text-2xl text-stone-300 rtl:rotate-180">
-                            ›
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
+                  {tasks.map((task) => (
+                    <li key={task.id}>
+                      <TaskCard
+                        id={task.id}
+                        title={task.title}
+                        parts={locationParts(locations, task.location_id)}
+                        hasVideo={!!task.video_url}
+                        done={task.status === "done"}
+                        overdueDate={task.status !== "done" && task.due_date < today ? new Date(task.due_date).toLocaleDateString(locale) : null}
+                      />
+                    </li>
+                  ))}
                 </ul>
               )}
             </section>
