@@ -1,4 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import DailyReport from "@/components/manager/DailyReport";
+import DelayAlerts from "@/components/manager/DelayAlerts";
 import ExceptionsQueue from "@/components/manager/ExceptionsQueue";
 import RealtimeRefresher from "@/components/manager/RealtimeRefresher";
 import StatTiles from "@/components/manager/StatTiles";
@@ -6,8 +8,9 @@ import { requireRole } from "@/lib/auth";
 import { buildExceptions } from "@/lib/exceptions";
 import { photoUrl } from "@/lib/neon/photos";
 import { flattenTree, locationPath } from "@/lib/locations";
+import { findDelays, type ProgressTask } from "@/lib/progress";
 import { formatDateTime, formatTime, hoursBetween, localDateString, startOfLocalDay } from "@/lib/time";
-import type { Attendance, LocationProgress, LocationRow, Member, Task } from "@/lib/types";
+import type { Attendance, LocationProgress, LocationRow, Member, Task, Team } from "@/lib/types";
 
 type AttendanceWithName = Attendance & { profiles: { full_name: string; email: string | null } | null };
 
@@ -71,6 +74,7 @@ export default async function ProjectDashboard({
     { data: members },
     { data: locRows },
     { data: site },
+    { data: teams },
   ] = await Promise.all([
       db
         .from("attendance")
@@ -80,7 +84,11 @@ export default async function ProjectDashboard({
         .order("check_in_at")
         .returns<AttendanceWithName[]>(),
       db.from("location_progress").select("*").eq("project_id", id).returns<LocationProgress[]>(),
-      db.from("tasks").select("status, due_date").eq("project_id", id).returns<Pick<Task, "status" | "due_date">[]>(),
+      db
+        .from("tasks")
+        .select("id, title, status, due_date, completed_at, assignee_id, team_id, location_id")
+        .eq("project_id", id)
+        .returns<ProgressTask[]>(),
       galleryQuery.returns<Task[]>(),
       db
         .from("project_members")
@@ -89,6 +97,7 @@ export default async function ProjectDashboard({
         .returns<Member[]>(),
       db.from("locations").select("*").eq("project_id", id).returns<LocationRow[]>(),
       db.from("projects").select("radius_m").eq("id", id).maybeSingle<{ radius_m: number }>(),
+      db.from("teams").select("*").eq("project_id", id).returns<Team[]>(),
     ]);
 
   // Hours per worker today (shifts that started before midnight are counted from midnight).
@@ -130,6 +139,19 @@ export default async function ProjectDashboard({
     return p?.full_name || p?.email || "—";
   };
 
+  const delays = findDelays(allTasks ?? [], today).map(({ task, daysLate }) => ({
+    id: task.id,
+    title: task.title,
+    daysLate,
+    dueDate: task.due_date,
+    where: locationPath(locRows ?? [], task.location_id),
+    who: task.assignee_id
+      ? nameOf(task.assignee_id)
+      : task.team_id
+        ? (teams?.find((x) => x.id === task.team_id)?.name ?? "")
+        : t("everyone"),
+  }));
+
   return (
     <>
       <div className="flex justify-end">
@@ -139,6 +161,10 @@ export default async function ProjectDashboard({
       <StatTiles onSite={onSite.length} totalHours={totalHours} progressPct={overallPct} exceptions={exceptions.length} />
 
       <ExceptionsQueue items={exceptions} projectId={id} />
+
+      <DelayAlerts items={delays} projectId={id} />
+
+      <DailyReport projectId={id} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="card">

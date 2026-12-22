@@ -47,6 +47,10 @@ Run `npm run lint` and `npm run build` in `frontend/` before every commit. Unit 
 - Hosting: Railway project with two environments, `production` (branch `main`) and `dev` (branch
   `dev`), each with two services: `frontend` (root `/frontend`) and `backend` (root `/backend`).
 - The database schema is in `neon/migrations/`. After a schema change, refresh the Data API schema cache.
+- AI (optional): `AI_ENABLED=true` + `ANTHROPIC_API_KEY` (server-only), and
+  `neon/migrations/0003`-`0005` (usage limit, saved explanations, assignment with approval). Without
+  0005 the planning fields and suggestions are hidden. The model has no tools and no database access;
+  an assignment changes only through `decide_suggestion` after the manager approves. Tests mock it.
 - Optional owner auto-login: `OWNER_AUTO_LOGIN_EMAIL`, `OWNER_AUTO_LOGIN_PASSWORD` and
   `OWNER_DEVICE_KEY` (server-only). It works only in a browser that opened `/owner-device?key=...` once
   (`app/owner-device/route.ts` sets the cookie, `middleware.ts` signs in). Don't base it on the Host or
@@ -72,6 +76,12 @@ lib/backend.ts                  server-only client for the backend (BACKEND_URL)
 messages/{he,ar,th}.json        translations
 neon/migrations/                schema, RLS policies, RPCs
 middleware.ts                   token renewal + redirect to /login
+lib/ai/                         server-only AI: switch, client, usage limit order, report summary
+lib/progress.ts, lib/report.ts  delay detection and daily report numbers (no AI)
+app/manager/report-actions.ts   "Generate daily report" Server Action
+app/worker/assist-actions.ts    "Explain in my language" (worker assistant)
+app/manager/assign-actions.ts   assignment suggestions, approval, trades and absences
+lib/assign.ts                   who may take a task and who has the lightest load (no AI)
 ```
 
 ## Conventions

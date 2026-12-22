@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import ErrorBanner from "@/components/ErrorBanner";
+import PlanningSetup from "@/components/manager/PlanningSetup";
 import ProjectFields from "@/components/manager/ProjectFields";
 import { requireRole } from "@/lib/auth";
 import { flattenTree } from "@/lib/locations";
@@ -41,6 +42,17 @@ export default async function SetupPage({
       .returns<Member[]>(),
   ]);
   const locations = flattenTree(locRows ?? []);
+  // Migration 0005 adds trades and absences. Without it this page stays as it was.
+  const [trades, absences] = await Promise.all([
+    db.from("project_members").select("user_id, trade").eq("project_id", id).returns<{ user_id: string; trade: string | null }[]>(),
+    db
+      .from("worker_unavailability")
+      .select("id, user_id, from_date, to_date")
+      .eq("project_id", id)
+      .order("from_date")
+      .returns<{ id: string; user_id: string; from_date: string; to_date: string }[]>(),
+  ]);
+  const planning = !trades.error && !absences.error;
   const hidden = (
     <>
       <input type="hidden" name="project_id" value={id} />
@@ -211,6 +223,18 @@ export default async function SetupPage({
           </form>
         </section>
       </div>
+
+      {planning && (
+        <PlanningSetup
+          projectId={id}
+          workers={(members ?? []).map((m) => ({
+            userId: m.user_id,
+            name: m.profiles?.full_name || m.profiles?.email || "—",
+            trade: trades.data?.find((x) => x.user_id === m.user_id)?.trade ?? null,
+          }))}
+          absences={(absences.data ?? []).map((a) => ({ id: a.id, userId: a.user_id, from: a.from_date, to: a.to_date }))}
+        />
+      )}
     </>
   );
 }

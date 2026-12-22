@@ -4,6 +4,8 @@ import Header from "@/components/Header";
 import TaskVideo from "@/components/TaskVideo";
 import CompleteTask from "@/components/worker/CompleteTask";
 import PendingSync from "@/components/worker/PendingSync";
+import TaskAssistant from "@/components/worker/TaskAssistant";
+import { readAiConfig } from "@/lib/ai/config";
 import { requireRole } from "@/lib/auth";
 import { locationParts } from "@/lib/locations";
 import { photoUrl } from "@/lib/neon/photos";
@@ -71,6 +73,8 @@ export default async function WorkerTaskPage({ params }: { params: Promise<{ id:
                 <p className="whitespace-pre-line text-lg leading-8">{task.instructions}</p>
               </section>
             )}
+
+            {task.status !== "done" && readAiConfig(process.env).enabled && <TaskAssistant taskId={task.id} />}
 
             {task.status === "done" ? (
               <section className="card space-y-3 border-green-300 bg-green-50">
