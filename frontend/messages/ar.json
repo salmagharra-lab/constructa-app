@@ -217,6 +217,7 @@
     "exceptionsHint": "للمراجعة من المدير فقط. لا تمنع ولا تغيّر المهام التي أُغلقت في الموقع.",
     "exceptionsNone": "لا توجد استثناءات حاليًا",
     "fixAttendance": "تصحيح الحضور",
+    "triageFlag": "وسمه triage_agent · لمراجعة المدير",
     "exceptionKind": {
       "hours": "الساعات",
       "geofence": "نطاق الموقع (Geofence)",
