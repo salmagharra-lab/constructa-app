@@ -9,6 +9,8 @@ export interface ExceptionItem {
   kind: ExceptionKind;
   code: ExceptionCode;
   worker?: string;
+  /** "triage_agent" when the flag came from the triage agent; rule-based flags leave it unset. */
+  source?: "rule" | "triage_agent";
   /** Numbers for the message: hours, meters, radius, count. */
   values: Record<string, number>;
 }

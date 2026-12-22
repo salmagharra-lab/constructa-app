@@ -217,6 +217,7 @@
     "exceptionsHint": "สำหรับผู้จัดการตรวจสอบเท่านั้น ไม่บล็อกและไม่เปลี่ยนงานที่ปิดแล้วหน้างาน",
     "exceptionsNone": "ตอนนี้ไม่มีรายการผิดปกติ",
     "fixAttendance": "แก้ไขการลงเวลา",
+    "triageFlag": "ทำเครื่องหมายโดย triage_agent · รอผู้จัดการตรวจ",
     "exceptionKind": {
       "hours": "ชั่วโมง",
       "geofence": "ขอบเขตไซต์ (Geofence)",

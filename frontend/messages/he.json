@@ -217,6 +217,7 @@
     "exceptionsHint": "לבדיקת המנהל בלבד. לא חוסם ולא משנה משימות שנסגרו בשטח.",
     "exceptionsNone": "אין חריגות כרגע",
     "fixAttendance": "לתיקון נוכחות",
+    "triageFlag": "סומן על ידי triage_agent · לבדיקת מנהל",
     "exceptionKind": {
       "hours": "שעות",
       "geofence": "גבול האתר (Geofence)",
