@@ -2,7 +2,6 @@
 /**
  * The backend service (../backend). Server-only: set BACKEND_URL (no trailing slash),
  * e.g. http://localhost:4000 locally or the backend's Railway URL.
- * Unset, callers fall back to querying Supabase directly.
  */
 export const BACKEND_URL = (process.env.BACKEND_URL ?? "").replace(/\/+$/, "");
 
