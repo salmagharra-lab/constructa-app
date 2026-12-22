@@ -2,11 +2,11 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import ContactSection from "@/components/ContactSection";
 import Header from "@/components/Header";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { createClient } from "@/lib/supabase/server";
+import { getSession } from "@/lib/auth";
+import { isNeonConfigured } from "@/lib/neon/env";
 
 export default async function Home() {
-  if (!isSupabaseConfigured) {
+  if (!isNeonConfigured) {
     const t = await getTranslations("setup");
     const tc = await getTranslations("common");
     return (
@@ -24,11 +24,6 @@ export default async function Home() {
     );
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
-  redirect(profile?.role === "manager" ? "/manager" : "/worker");
+  const { profile } = await getSession();
+  redirect(profile.role === "manager" ? "/manager" : "/worker");
 }

@@ -14,9 +14,9 @@ export default async function ProjectLayout({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { supabase, profile } = await requireRole("manager");
+  const { db, profile } = await requireRole("manager");
   const t = await getTranslations("manager");
-  const { data: project } = await supabase
+  const { data: project } = await db
     .from("projects")
     .select("*")
     .eq("id", id)

@@ -84,7 +84,7 @@ export default function CompleteTask({ taskId, projectId }: { taskId: string; pr
     try {
       if (!item.current) {
         const blob = await compress(photo);
-        item.current = { taskId, projectId, photo: blob, uploadedPath: null, savedAt: Date.now() };
+        item.current = { taskId, projectId, photo: blob, savedAt: Date.now() };
         await savePending(item.current);
         setSaved(true);
       }

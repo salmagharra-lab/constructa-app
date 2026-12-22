@@ -3,9 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
+import { checkIn as sendCheckIn, checkOut as sendCheckOut } from "@/app/worker/actions";
 import { distanceMeters } from "@/lib/geo";
-import { createClient } from "@/lib/supabase/client";
-import { parseRpcError } from "@/lib/rpcErrors";
 import { formatTime, hoursBetween } from "@/lib/time";
 import { useOnline, usePending } from "./usePending";
 
@@ -101,13 +100,9 @@ export default function CheckInPanel({ projectId, projectName, address, site, op
     }
     setBusy("sending");
     try {
-      const { error } = await createClient().rpc("check_in", {
-        p_project: projectId,
-        p_lat: pos.coords.latitude,
-        p_lng: pos.coords.longitude,
-      });
-      if (error) {
-        const { code, detail } = parseRpcError(error.message);
+      const res = await sendCheckIn(projectId, pos.coords.latitude, pos.coords.longitude);
+      if (res.error !== null) {
+        const { error: code, detail } = res;
         if (code === "outside_radius" && detail && !Number.isNaN(Number(detail))) {
           setZone({ state: "outside", distance: Number(detail) });
         }
@@ -124,8 +119,8 @@ export default function CheckInPanel({ projectId, projectName, address, site, op
     setError(null);
     setBusy("sending");
     try {
-      const { error } = await createClient().rpc("check_out");
-      if (error) setError(explain(parseRpcError(error.message).code));
+      const res = await sendCheckOut();
+      if (res.error !== null) setError(explain(res.error));
       else router.refresh();
     } catch {
       setError(t("sendError"));

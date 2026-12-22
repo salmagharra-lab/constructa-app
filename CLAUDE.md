@@ -9,8 +9,8 @@ building / floor / unit / room, training videos, and closing a task with a manda
 manager approval). Managers get a live dashboard (who is on site, hours, progress per area, photo
 gallery) and can correct attendance.
 
-Stack: Next.js 15 (App Router, TypeScript), Tailwind CSS 4, next-intl, Supabase (Postgres + RLS,
-Auth, Storage, Realtime). UI languages: Hebrew, Arabic (RTL) and Thai (LTR).
+Stack: Next.js 15 (App Router, TypeScript), Tailwind CSS 4, next-intl, Neon (Postgres + RLS through
+the Data API, Neon Auth, Object Storage). UI languages: Hebrew, Arabic (RTL) and Thai (LTR).
 
 ## Commands
 
@@ -29,23 +29,24 @@ npm install
 npm run dev      # http://localhost:4000 (reads backend/.env)
 ```
 
-Run `npm run lint` and `npm run build` in `frontend/` before every commit. There is no test suite yet.
+Run `npm run lint` and `npm run build` in `frontend/` before every commit. Unit tests: `npm test`.
 
 ## Environment
 
-- Copy `frontend/.env.example` to `frontend/.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and
-  `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Without them the app shows a setup screen.
-- **Never commit `.env.local` or any key.** Never put the Supabase `service_role` key in the code;
-  the app only uses the anon key and relies on RLS.
-- Backend: copy `backend/.env.example` to `backend/.env` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `PORT`).
-  It calls Supabase with the anon key and the caller's own access token, so RLS still applies.
-  The frontend reaches it through the server-only `BACKEND_URL` (`frontend/lib/backend.ts`); when
-  it is unset or the backend fails, the shop page reads Supabase directly.
+- Copy `frontend/.env.example` to `frontend/.env.local` and fill in `NEON_AUTH_BASE_URL`,
+  `NEON_DATA_API_URL` and the `AWS_*` storage values. Without the first two the app shows a setup screen.
+- **Never commit `.env.local` or any key.** Neon values are server-only: never give them a
+  `NEXT_PUBLIC_` prefix. The app doesn't use `DATABASE_URL`: that role bypasses RLS.
+- Backend: copy `backend/.env.example` to `backend/.env` (`NEON_DATA_API_URL`, `PORT`). It calls the
+  Data API with the caller's own token, so RLS still applies. The frontend reaches it through the
+  server-only `BACKEND_URL` (`frontend/lib/backend.ts`); when it is unset or fails, the manager
+  home page hides the totals.
+- Neon project "אתר בנייה": branch `production` for the live site, branch `dev` for the dev site and
+  local work. Each branch has its own addresses, users, data and storage credentials.
+- The public address of each site must be a trusted domain in Neon Auth, on the matching Neon branch.
 - Hosting: Railway project with two environments, `production` (branch `main`) and `dev` (branch
   `dev`), each with two services: `frontend` (root `/frontend`) and `backend` (root `/backend`).
-- The database schema is in `supabase/migrations/` (run `0001_init.sql`, then `0002_grants_and_shop.sql`,
-  in the Supabase SQL editor). 0002 adds table grants (new Supabase projects don't grant them by default)
-  and read-only shop tables copied from Neon, shown to managers at `/manager/shop`.
+- The database schema is in `neon/migrations/`. After a schema change, refresh the Data API schema cache.
 - Optional owner auto-login: `OWNER_AUTO_LOGIN_EMAIL`, `OWNER_AUTO_LOGIN_PASSWORD` and
   `OWNER_DEVICE_KEY` (server-only). It works only in a browser that opened `/owner-device?key=...` once
   (`app/owner-device/route.ts` sets the cookie, `middleware.ts` signs in). Don't base it on the Host or
@@ -54,20 +55,23 @@ Run `npm run lint` and `npm run build` in `frontend/` before every commit. There
 ## Structure
 
 ```
-frontend/                       Next.js app (paths below are inside it, except backend/ and supabase/)
-backend/src/server.js           Express API: /health, /api/shop/summary (managers only)
+frontend/                       Next.js app (paths below are inside it, except backend/ and neon/)
+backend/src/server.js           Express API: /health, /api/overview (managers only)
 app/worker/                     worker mobile screens (check-in, today's tasks, task + photo)
 app/manager/                    manager screens; projects/[id]/{setup,tasks,attendance}
 app/manager/actions.ts          manager Server Actions (all writes from manager forms)
-app/actions.ts                  shared actions (language, sign out)
+app/worker/actions.ts           check-in / check-out
+app/actions.ts                  shared actions (sign in, sign up, language, sign out)
+app/api/tasks/[id]/photo        POST closes a task with its photo; GET shows the photo
+app/api/projects/[id]/version   fingerprint the live dashboard polls every 5 seconds
 components/                     UI components (worker/, manager/)
-lib/supabase/                   browser + server clients, env
+lib/neon/                       auth (cookies + token renewal), Data API client, photos, env
 lib/time.ts                     site-timezone helpers (APP_TIMEZONE, default Asia/Jerusalem)
 lib/locations.ts                location tree helpers
 lib/backend.ts                  server-only client for the backend (BACKEND_URL)
 messages/{he,ar,th}.json        translations
-supabase/migrations/            schema, RLS policies, RPCs, storage bucket
-middleware.ts                   session refresh + redirect to /login
+neon/migrations/                schema, RLS policies, RPCs
+middleware.ts                   token renewal + redirect to /login
 ```
 
 ## Conventions
@@ -75,8 +79,7 @@ middleware.ts                   session refresh + redirect to /login
 - **Security lives in the database.** Every table has RLS. Rules that must not be bypassed
   (radius check, photo required, attendance edits by managers only) are enforced in SQL RPCs
   (`check_in`, `check_out`, `complete_task`, `add_member_by_email`), not only in the UI.
-  Schema changes go in a **new** migration file (`0002_...sql`); don't edit `0001_init.sql`
-  once it has been applied.
+  Schema changes go in a **new** migration file; don't edit one that has been applied.
 - **Translations:** every user-facing string goes through next-intl. When adding a key, add it to
   all three files in `messages/` (he, ar, th) with the same structure.
 - **RTL:** use logical Tailwind classes (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`,
@@ -93,8 +96,9 @@ middleware.ts                   session refresh + redirect to /login
   `prefers-reduced-motion` and the `a11y-no-motion` class. When a feature changes what is or isn't
   accessible, update the statement (`a11y.page` in `messages/`) and `ACCESSIBILITY_STATEMENT_UPDATED`
   in `lib/accessibility.ts`.
-- Server Components fetch data with `lib/supabase/server.ts`; client components use
-  `lib/supabase/client.ts`. Next 15: `params` and `searchParams` are Promises.
+- **The browser talks only to this app**, never to Neon directly (some networks block database hosts).
+  Server Components, Server Actions and routes use `getUserDb()` from `lib/neon/server.ts`, which acts
+  as the signed-in user. Next 15: `params` and `searchParams` are Promises.
 
 ## Git workflow
 

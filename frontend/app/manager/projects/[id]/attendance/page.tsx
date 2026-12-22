@@ -17,7 +17,7 @@ export default async function AttendancePage({
   const { id } = await params;
   const sp = await searchParams;
   const date = sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : localDateString();
-  const { supabase } = await requireRole("manager");
+  const { db } = await requireRole("manager");
   const t = await getTranslations("manager");
   const tc = await getTranslations("common");
   const back = `/manager/projects/${id}/attendance?date=${date}`;
@@ -26,7 +26,7 @@ export default async function AttendancePage({
   const to = startOfLocalDay(localDateString(new Date(from.getTime() + 36 * 3600_000)));
 
   const [{ data: rows }, { data: members }] = await Promise.all([
-    supabase
+    db
       .from("attendance")
       .select("*, profiles!attendance_user_id_fkey(full_name, email)")
       .eq("project_id", id)
@@ -34,7 +34,7 @@ export default async function AttendancePage({
       .lt("check_in_at", to.toISOString())
       .order("check_in_at")
       .returns<Row[]>(),
-    supabase
+    db
       .from("project_members")
       .select("user_id, team_id, profiles(full_name, email)")
       .eq("project_id", id)

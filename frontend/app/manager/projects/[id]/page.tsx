@@ -4,6 +4,7 @@ import RealtimeRefresher from "@/components/manager/RealtimeRefresher";
 import StatTiles from "@/components/manager/StatTiles";
 import { requireRole } from "@/lib/auth";
 import { buildExceptions } from "@/lib/exceptions";
+import { photoUrl } from "@/lib/neon/photos";
 import { flattenTree, locationPath } from "@/lib/locations";
 import { formatDateTime, formatTime, hoursBetween, localDateString, startOfLocalDay } from "@/lib/time";
 import type { Attendance, LocationProgress, LocationRow, Member, Task } from "@/lib/types";
@@ -36,7 +37,7 @@ export default async function ProjectDashboard({
 }) {
   const { id } = await params;
   const sp = await searchParams;
-  const { supabase } = await requireRole("manager");
+  const { db } = await requireRole("manager");
   const t = await getTranslations("manager");
   const tk = await getTranslations("kinds");
   const locale = await getLocale();
@@ -46,7 +47,7 @@ export default async function ProjectDashboard({
   const galleryDate = sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : "";
   const galleryWorker = sp.worker && /^[0-9a-f-]{36}$/i.test(sp.worker) ? sp.worker : "";
 
-  let galleryQuery = supabase
+  let galleryQuery = db
     .from("tasks")
     .select("*")
     .eq("project_id", id)
@@ -71,23 +72,23 @@ export default async function ProjectDashboard({
     { data: locRows },
     { data: site },
   ] = await Promise.all([
-      supabase
+      db
         .from("attendance")
         .select("*, profiles!attendance_user_id_fkey(full_name, email)")
         .eq("project_id", id)
         .or(`check_in_at.gte.${dayStart},check_out_at.is.null,check_out_at.gte.${dayStart}`)
         .order("check_in_at")
         .returns<AttendanceWithName[]>(),
-      supabase.from("location_progress").select("*").eq("project_id", id).returns<LocationProgress[]>(),
-      supabase.from("tasks").select("status, due_date").eq("project_id", id).returns<Pick<Task, "status" | "due_date">[]>(),
+      db.from("location_progress").select("*").eq("project_id", id).returns<LocationProgress[]>(),
+      db.from("tasks").select("status, due_date").eq("project_id", id).returns<Pick<Task, "status" | "due_date">[]>(),
       galleryQuery.returns<Task[]>(),
-      supabase
+      db
         .from("project_members")
         .select("user_id, team_id, profiles(full_name, email)")
         .eq("project_id", id)
         .returns<Member[]>(),
-      supabase.from("locations").select("*").eq("project_id", id).returns<LocationRow[]>(),
-      supabase.from("projects").select("radius_m").eq("id", id).maybeSingle<{ radius_m: number }>(),
+      db.from("locations").select("*").eq("project_id", id).returns<LocationRow[]>(),
+      db.from("projects").select("radius_m").eq("id", id).maybeSingle<{ radius_m: number }>(),
     ]);
 
   // Hours per worker today (shifts that started before midnight are counted from midnight).
@@ -124,11 +125,6 @@ export default async function ProjectDashboard({
   const tree = flattenTree(progress ?? []).filter((l) => l.depth <= 2);
   const overallPct = totalTasks ? Math.round((doneTasks / totalTasks) * 100) : 0;
 
-  const paths = (photos ?? []).map((p) => p.photo_path!).filter(Boolean);
-  const { data: signed } = paths.length
-    ? await supabase.storage.from("task-photos").createSignedUrls(paths, 3600)
-    : { data: [] as { path: string | null; signedUrl: string }[] };
-  const urlFor = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
   const nameOf = (uid: string | null) => {
     const p = members?.find((m) => m.user_id === uid)?.profiles;
     return p?.full_name || p?.email || "—";
@@ -225,7 +221,7 @@ export default async function ProjectDashboard({
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {photos.map((p) => {
-              const url = urlFor.get(p.photo_path);
+              const url = p.photo_path ? photoUrl(p.id) : null;
               return (
                 <li key={p.id} id={`photo-${p.id}`} className="overflow-hidden rounded-xl border border-stone-200 bg-white">
                   {url ? (

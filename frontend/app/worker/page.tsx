@@ -12,19 +12,19 @@ import type { Attendance, LocationRow, Project, Task } from "@/lib/types";
 type Membership = { project_id: string; projects: Project | null };
 
 export default async function WorkerHome({ searchParams }: { searchParams: Promise<{ project?: string }> }) {
-  const { supabase, profile } = await requireRole("worker");
+  const { db, profile } = await requireRole("worker");
   const t = await getTranslations("worker");
   const locale = await getLocale();
   const { project: projectParam } = await searchParams;
 
-  const { data: memberships } = await supabase
+  const { data: memberships } = await db
     .from("project_members")
     .select("project_id, projects(id, owner_id, name, address, lat, lng, radius_m)")
     .eq("user_id", profile.id)
     .returns<Membership[]>();
   const projects = (memberships ?? []).map((m) => m.projects).filter((p): p is Project => !!p);
 
-  const { data: openShift } = await supabase
+  const { data: openShift } = await db
     .from("attendance")
     .select("*")
     .eq("user_id", profile.id)
@@ -41,7 +41,7 @@ export default async function WorkerHome({ searchParams }: { searchParams: Promi
   let locations: LocationRow[] = [];
   if (project) {
     const [{ data: taskRows }, { data: locRows }] = await Promise.all([
-      supabase
+      db
         .from("tasks")
         .select("*")
         .eq("project_id", project.id)
@@ -50,7 +50,7 @@ export default async function WorkerHome({ searchParams }: { searchParams: Promi
         .order("due_date")
         .order("created_at")
         .returns<Task[]>(),
-      supabase.from("locations").select("*").eq("project_id", project.id).returns<LocationRow[]>(),
+      db.from("locations").select("*").eq("project_id", project.id).returns<LocationRow[]>(),
     ]);
     // Today's tasks + older tasks that are still open.
     tasks = (taskRows ?? []).filter((task) => task.due_date === today || task.status === "open");

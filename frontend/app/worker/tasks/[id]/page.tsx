@@ -6,28 +6,24 @@ import CompleteTask from "@/components/worker/CompleteTask";
 import PendingSync from "@/components/worker/PendingSync";
 import { requireRole } from "@/lib/auth";
 import { locationParts } from "@/lib/locations";
+import { photoUrl } from "@/lib/neon/photos";
 import { formatDateTime } from "@/lib/time";
 import type { LocationRow, Task } from "@/lib/types";
 
 export default async function WorkerTaskPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase, profile } = await requireRole("worker");
+  const { db, profile } = await requireRole("worker");
   const t = await getTranslations("task");
   const tc = await getTranslations("common");
   const tk = await getTranslations("kinds");
   const locale = await getLocale();
 
-  const { data: task } = await supabase.from("tasks").select("*").eq("id", id).maybeSingle<Task>();
+  const { data: task } = await db.from("tasks").select("*").eq("id", id).maybeSingle<Task>();
 
   let locations: LocationRow[] = [];
-  let photoUrl: string | null = null;
   if (task) {
-    const { data } = await supabase.from("locations").select("*").eq("project_id", task.project_id);
+    const { data } = await db.from("locations").select("*").eq("project_id", task.project_id);
     locations = (data ?? []) as LocationRow[];
-    if (task.photo_path) {
-      const { data: signed } = await supabase.storage.from("task-photos").createSignedUrl(task.photo_path, 3600);
-      photoUrl = signed?.signedUrl ?? null;
-    }
   }
 
   return (
@@ -81,9 +77,9 @@ export default async function WorkerTaskPage({ params }: { params: Promise<{ id:
                 <p className="text-xl font-bold text-green-800">
                   ✓ {t("completedAt", { time: formatDateTime(task.completed_at, locale) })}
                 </p>
-                {photoUrl && (
+                {task.photo_path && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={photoUrl} alt={task.title} className="w-full rounded-xl" />
+                  <img src={photoUrl(task.id)} alt={task.title} className="w-full rounded-xl" />
                 )}
               </section>
             ) : (

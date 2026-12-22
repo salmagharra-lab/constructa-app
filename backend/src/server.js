@@ -1,11 +1,11 @@
 // CONSTRUCTA backend: a small JSON API next to the Next.js frontend.
-// Security still lives in the database: requests are made with the anon key and the
-// caller's Supabase access token, so Row Level Security decides what each user sees.
+// Security still lives in the database: every query goes to the Neon Data API with the
+// caller's own token, so Row Level Security decides what each user sees.
 import express from "express";
-import { createClient } from "@supabase/supabase-js";
+import { NeonPostgrestClient } from "@neon/postgrest-js";
+import { localToday } from "./time.js";
 
-const SUPABASE_URL = process.env.SUPABASE_URL ?? "";
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY ?? "";
+const NEON_DATA_API_URL = (process.env.NEON_DATA_API_URL ?? "").replace(/\/+$/, "");
 const FRONTEND_URL = process.env.FRONTEND_URL ?? "";
 const PORT = Number(process.env.PORT) || 4000;
 
@@ -27,35 +27,55 @@ if (FRONTEND_URL) {
 app.get("/", (_req, res) => res.json({ service: "constructa-backend" }));
 
 app.get("/health", (_req, res) => {
-  res.json({ status: "ok", supabaseConfigured: Boolean(SUPABASE_URL && SUPABASE_ANON_KEY) });
+  res.json({ status: "ok", neonConfigured: Boolean(NEON_DATA_API_URL) });
 });
 
-/** Supabase client acting as the caller (their access token), or null without one. */
-function clientFor(req) {
+function bearer(req) {
   const header = req.headers.authorization ?? "";
-  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  if (!token || !SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
-  return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  return header.startsWith("Bearer ") ? header.slice(7).trim() : "";
 }
 
-// Shop totals (customers, products, orders, revenue). Managers only, enforced by RLS.
-app.get("/api/shop/summary", async (req, res) => {
-  const supabase = clientFor(req);
-  if (!supabase) return res.status(401).json({ error: "unauthorized" });
+/** User id from the token. Not verified here: the Data API rejects a forged token on the first query. */
+function userIdOf(token) {
+  try {
+    const { sub } = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
+    return typeof sub === "string" ? sub : null;
+  } catch {
+    return null;
+  }
+}
 
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) return res.status(401).json({ error: "unauthorized" });
+// Totals over all of the manager's projects: projects, workers on site now, today's tasks, overdue tasks.
+app.get("/api/overview", async (req, res) => {
+  const token = bearer(req);
+  const userId = userIdOf(token);
+  if (!userId || !NEON_DATA_API_URL) return res.status(401).json({ error: "unauthorized" });
 
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", userData.user.id).maybeSingle();
+  const db = new NeonPostgrestClient({
+    dataApiUrl: NEON_DATA_API_URL,
+    options: { global: { fetch, headers: { Authorization: `Bearer ${token}` } } },
+  });
+
+  const { data: profile, error: authError, status } = await db.from("profiles").select("role").eq("id", userId).maybeSingle();
+  if (authError) {
+    const refused = status === 401 || status === 403 || /jwt/i.test(authError.message ?? "");
+    return res.status(refused ? 401 : 502).json({ error: refused ? "unauthorized" : "query_failed" });
+  }
   if (profile?.role !== "manager") return res.status(403).json({ error: "forbidden" });
 
-  const { data, error } = await supabase.from("shop_summary").select("*").maybeSingle();
-  if (error) return res.status(error.code === "42501" ? 403 : 500).json({ error: "query_failed" });
-  if (!data) return res.status(403).json({ error: "forbidden" });
-  res.json(data);
+  // RLS limits every count to projects this manager owns.
+  const today = localToday();
+  const count = (table) => db.from(table).select("*", { count: "exact", head: true });
+  const results = await Promise.all([
+    count("projects").eq("owner_id", userId),
+    count("attendance").is("check_out_at", null),
+    count("tasks").eq("due_date", today),
+    count("tasks").eq("due_date", today).eq("status", "done"),
+    count("tasks").lt("due_date", today).eq("status", "open"),
+  ]);
+  if (results.some((r) => r.error)) return res.status(502).json({ error: "query_failed" });
+  const [projects, onSite, dueToday, doneToday, overdue] = results.map((r) => r.count ?? 0);
+  res.json({ projects, onSite, dueToday, doneToday, overdue });
 });
 
 app.use((_req, res) => res.status(404).json({ error: "not_found" }));

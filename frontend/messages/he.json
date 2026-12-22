@@ -17,8 +17,8 @@
     "close": "סגירה"
   },
   "setup": {
-    "title": "צריך לחבר את Supabase",
-    "body": "צרו קובץ .env.local עם NEXT_PUBLIC_SUPABASE_URL ו-NEXT_PUBLIC_SUPABASE_ANON_KEY, הריצו את קובץ ה-SQL שבתיקייה supabase/migrations, והפעילו מחדש את השרת. ההוראות המלאות נמצאות ב-README."
+    "title": "צריך לחבר את Neon",
+    "body": "צרו קובץ .env.local לפי הקובץ .env.example, מלאו בו את הכתובות מפרויקט ה-Neon, והפעילו מחדש את השרת. ההוראות המלאות נמצאות ב-README."
   },
   "a11y": {
     "menu": "תפריט נגישות",
@@ -78,7 +78,7 @@
     "signup": "הרשמה",
     "email": "אימייל",
     "password": "סיסמה",
-    "passwordHint": "לפחות 6 תווים",
+    "passwordHint": "לפחות 8 תווים",
     "fullName": "שם מלא",
     "role": "תפקיד",
     "roleManager": "קבלן / מנהל עבודה",
@@ -86,7 +86,7 @@
     "noAccount": "אין לך חשבון? להרשמה",
     "haveAccount": "יש לך חשבון? לכניסה",
     "loginError": "האימייל או הסיסמה שגויים",
-    "checkEmail": "שלחנו לך אימייל לאישור. אחרי האישור אפשר להיכנס."
+    "emailExists": "כבר יש חשבון עם האימייל הזה. אפשר להיכנס."
   },
   "worker": {
     "hello": "שלום {name}",
@@ -212,7 +212,6 @@
     "totalHours": "סה״כ שעות",
     "by": "בוצע על ידי {name}",
     "distance": "{m} מ׳ מהאתר",
-    "shopLink": "נתוני החנות (מ-Neon)",
     "totalHoursToday": "סה״כ שעות היום",
     "exceptionsTitle": "חריגות לבדיקה",
     "exceptionsHint": "לבדיקת המנהל בלבד. לא חוסם ולא משנה משימות שנסגרו בשטח.",
@@ -229,6 +228,13 @@
       "edited_shift": "שעות הנוכחות נערכו ידנית",
       "edge_of_radius": "כניסה בקצה הרדיוס: {meters} מ׳ מתוך {radius} מ׳",
       "overdue_tasks": "{count} משימות באיחור ועדיין פתוחות"
+    },
+    "overview": {
+      "title": "מצב כללי עכשיו",
+      "onSite": "עובדים באתרים",
+      "tasksToday": "משימות היום",
+      "overdue": "משימות באיחור",
+      "projects": "פרויקטים"
     }
   },
   "errors": {
@@ -243,47 +249,5 @@
     "unit": "דירה",
     "room": "חדר",
     "area": "אזור"
-  },
-  "shop": {
-    "title": "נתוני החנות",
-    "back": "חזרה לפרויקטים",
-    "source": "נתונים שהועתקו מ-Neon: קטגוריות, מוצרים, לקוחות והזמנות. לצפייה בלבד.",
-    "empty": "עדיין אין נתוני חנות. צריך להריץ את קובץ ה-SQL של שלב 2 ב-Supabase.",
-    "stat": {
-      "customers": "לקוחות",
-      "products": "מוצרים",
-      "orders": "הזמנות",
-      "revenue": "הכנסות (ללא מבוטלות)"
-    },
-    "tab": {
-      "orders": "הזמנות",
-      "products": "מוצרים",
-      "customers": "לקוחות"
-    },
-    "status": "סטטוס",
-    "allStatuses": "כל הסטטוסים",
-    "filter": "סינון",
-    "statuses": {
-      "pending": "ממתינה",
-      "paid": "שולמה",
-      "shipped": "נשלחה",
-      "delivered": "נמסרה",
-      "cancelled": "בוטלה"
-    },
-    "date": "תאריך",
-    "customer": "לקוח",
-    "city": "עיר",
-    "items": "פריטים",
-    "total": "סה״כ",
-    "product": "מוצר",
-    "category": "קטגוריה",
-    "price": "מחיר",
-    "stock": "במלאי",
-    "email": "אימייל",
-    "spent": "סה״כ קניות",
-    "pagination": "עמודים",
-    "prev": "הקודם",
-    "next": "הבא",
-    "pageOf": "עמוד {page} מתוך {pages}"
   }
 }

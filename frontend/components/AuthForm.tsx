@@ -4,9 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { setLocale } from "@/app/actions";
-import { createClient } from "@/lib/supabase/client";
-import { isLocale, localeNames, locales } from "@/lib/i18n";
+import { authenticate } from "@/app/actions";
+import { localeNames, locales } from "@/lib/i18n";
 
 export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const t = useTranslations("auth");
@@ -15,44 +14,19 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     const form = new FormData(e.currentTarget);
-    const email = String(form.get("email")).trim();
-    const password = String(form.get("password"));
-    const supabase = createClient();
-
     try {
-      if (mode === "login") {
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error || !data.user) {
-          setError(t("loginError"));
-          return;
-        }
-        const { data: profile } = await supabase.from("profiles").select("language").eq("id", data.user.id).single();
-        if (profile && isLocale(profile.language) && profile.language !== locale) await setLocale(profile.language);
-      } else {
-        const language = String(form.get("language"));
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { full_name: String(form.get("full_name")).trim(), role: String(form.get("role")), language },
-          },
-        });
-        if (error) {
-          setError(error.message);
-          return;
-        }
-        if (isLocale(language) && language !== locale) await setLocale(language);
-        if (!data.session) {
-          setInfo(t("checkEmail"));
-          return;
-        }
+      const { error } = await authenticate(mode, form);
+      if (error) {
+        setError(
+          error === "credentials" ? t("loginError") : error === "exists" ? t("emailExists") : error === "shortPassword" ? t("passwordHint") : te("generic"),
+        );
+        return;
       }
       router.replace("/");
       router.refresh();
@@ -89,7 +63,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           name="password"
           type="password"
           required
-          minLength={6}
+          minLength={mode === "signup" ? 8 : undefined}
           dir="ltr"
           className="input"
           autoComplete={mode === "login" ? "current-password" : "new-password"}
@@ -121,8 +95,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </div>
         </div>
       )}
-      {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {info && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{info}</p>}
+      {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <button
         className="btn-primary w-full text-lg shadow-md shadow-blue-600/30 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
         disabled={busy}

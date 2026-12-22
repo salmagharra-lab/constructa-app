@@ -8,14 +8,14 @@
 
 ## טכנולוגיות
 
-Next.js 15 (App Router), Tailwind CSS 4, next-intl, Supabase (Postgres, Auth, Storage, Realtime). האפליקציה היא PWA, כך שאפשר להתקין אותה על מסך הבית בטלפון.
+Next.js 15 (App Router), Tailwind CSS 4, next-intl, Neon (Postgres, Data API, Neon Auth, Object Storage). האפליקציה היא PWA, כך שאפשר להתקין אותה על מסך הבית בטלפון.
 
 ## הרצה מקומית
 
-1. צרו פרויקט חינמי ב-[supabase.com](https://supabase.com).
-2. ב-Supabase פתחו את **SQL Editor** והריצו את כל התוכן של הקובץ `supabase/migrations/0001_init.sql`, ואחריו את `supabase/migrations/0002_grants_and_shop.sql` (הרשאות לטבלאות וטבלאות החנות שמוצגות למנהל ב-`/manager/shop`).
-3. ב-**Authentication → Sign In / Providers → Email**, לצורך פיתוח, אפשר לכבות את האפשרות **Confirm email** כדי שלא יהיה צורך לאשר כל משתמש באימייל.
-4. העתיקו את `frontend/.env.example` לקובץ חדש בשם `frontend/.env.local`, ומלאו בו את ה-URL ואת מפתח ה-anon מתוך **Project Settings → API**.
+1. בקשו גישה לפרויקט ה-Neon "אתר בנייה". לפיתוח משתמשים בענף `dev` של Neon, ולא ב-`production`.
+2. בפרויקט Neon חדש בלבד: הפעילו Neon Auth ו-Data API, צרו bucket פרטי בשם `task-photos`, והריצו ב-**SQL Editor** את `neon/migrations/0002_app_schema.sql`.
+3. העתיקו את `frontend/.env.example` לקובץ חדש בשם `frontend/.env.local`.
+4. מלאו בו את הערכים מה-Neon Console. בקובץ כתוב איפה נמצא כל ערך.
 5. התקינו והריצו:
 
    ```bash
@@ -36,14 +36,14 @@ Next.js 15 (App Router), Tailwind CSS 4, next-intl, Supabase (Postgres, Auth, St
 5. אצל העובד לחצו **כניסה לעבודה**, פתחו את המשימה, לחצו **סיימתי ✓**, צלמו ואשרו.
 6. בלוח הבקרה של המנהל העובד יופיע באתר, ההתקדמות תתעדכן והתמונה תופיע בגלריה.
 
-> הגישה למיקום ולמצלמה בטלפון עובדת רק ב-HTTPS או ב-localhost. כדי לבדוק על טלפון אמיתי, פרסו את האפליקציה (למשל ב-Vercel) או השתמשו במנהרת HTTPS.
+> הגישה למיקום ולמצלמה בטלפון עובדת רק ב-HTTPS או ב-localhost. כדי לבדוק על טלפון אמיתי, פרסו את האפליקציה (למשל ב-Railway) או השתמשו במנהרת HTTPS.
 
 ## מבנה הקוד
 
 בפרויקט שתי תיקיות: `frontend/` (אפליקציית Next.js, כל הנתיבים למטה בתוכה) ו-`backend/` (שרת API ב-Express). הן עולות ל-Railway כשני שירותים בשתי סביבות: `production` מהענף `main`, ו-`dev` מהענף `dev`.
 
 ```
-backend/src/server.js    שרת ה-API: /health, /api/shop/summary (למנהלים בלבד)
+backend/src/server.js    שרת ה-API: /health, /api/overview (למנהלים בלבד)
 app/
   login, signup          הרשמה וכניסה
   worker/                מסך העובד (כניסה/יציאה, משימות היום)
@@ -55,9 +55,9 @@ app/
     attendance/          נוכחות ותיקון שעות
   manager/actions.ts     Server Actions של המנהל
 components/              רכיבי UI
-lib/                     Supabase, זמנים ואזור זמן, אזורים, וידאו
+lib/                     Neon, זמנים ואזור זמן, אזורים, וידאו
 messages/                תרגומים (he, ar, th)
-supabase/migrations/     סכמה, RLS, פונקציות RPC, Storage
+../neon/migrations/      סכמה, RLS, פונקציות RPC
 ```
 
 ## אבטחה
@@ -66,7 +66,7 @@ supabase/migrations/     סכמה, RLS, פונקציות RPC, Storage
 - המרחק מהאתר בכניסה לעבודה מחושב בשרת (`check_in`). עם זאת, מיקום GPS שמגיע מהטלפון אפשר לזייף, ולכן זו בקרה ולא הוכחה.
 - אי אפשר לסגור משימה בלי תמונה: יש על זה אילוץ במסד הנתונים, והפונקציה `complete_task` בודקת את זה.
 - רק המנהל יכול לערוך נוכחות, וכל עריכה נשמרת עם שם העורך, הזמן והערה.
-- את מפתח ה-anon מותר לחשוף בצד הלקוח, כי RLS מגן על הנתונים. אסור להכניס לקוד את מפתח ה-`service_role`.
+- הדפדפן מדבר רק עם האתר, והשרת הוא שפונה ל-Neon בשם המשתמש המחובר. כל המפתחות נמצאים רק בשרת ואסור להכניס אותם לקוד.
 
 ## נגישות
 

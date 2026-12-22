@@ -2,34 +2,34 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import ErrorBanner from "@/components/ErrorBanner";
 import Header from "@/components/Header";
+import Overview, { type OverviewData } from "@/components/manager/Overview";
 import ProjectFields from "@/components/manager/ProjectFields";
 import { requireRole } from "@/lib/auth";
+import { backendGet } from "@/lib/backend";
 import type { Project } from "@/lib/types";
 import { createProject } from "./actions";
 
 export default async function ManagerHome({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { supabase, profile } = await requireRole("manager");
+  const { db, profile, token } = await requireRole("manager");
   const t = await getTranslations("manager");
   const { error } = await searchParams;
 
-  const { data: projects } = await supabase
-    .from("projects")
-    .select("*")
-    .eq("owner_id", profile.id)
-    .order("created_at", { ascending: false })
-    .returns<Project[]>();
+  const [{ data: projects }, overview] = await Promise.all([
+    db
+      .from("projects")
+      .select("*")
+      .eq("owner_id", profile.id)
+      .order("created_at", { ascending: false })
+      .returns<Project[]>(),
+    backendGet<OverviewData>("/api/overview", token),
+  ]);
 
   return (
     <>
       <Header home="/manager" name={profile.full_name} />
       <main id="main" tabIndex={-1} className="mx-auto max-w-5xl space-y-6 p-4 pb-16">
         <ErrorBanner code={error} />
-        <Link href="/manager/shop" className="card flex items-center gap-3 hover:border-blue-400">
-          <span aria-hidden className="text-2xl">
-            🛒
-          </span>
-          <span className="font-bold">{t("shopLink")}</span>
-        </Link>
+        {overview && <Overview data={overview} />}
         <section>
           <h1 className="mb-3 text-2xl font-bold">{t("projects")}</h1>
           {!projects?.length ? (

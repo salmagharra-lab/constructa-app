@@ -17,7 +17,7 @@ export default async function TasksPage({
   const { id } = await params;
   const sp = await searchParams;
   const date = sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : localDateString();
-  const { supabase } = await requireRole("manager");
+  const { db } = await requireRole("manager");
   const t = await getTranslations("manager");
   const tc = await getTranslations("common");
   const tk = await getTranslations("kinds");
@@ -25,10 +25,10 @@ export default async function TasksPage({
   const back = `/manager/projects/${id}/tasks?date=${date}`;
 
   const [{ data: tasks }, { data: locRows }, { data: teams }, { data: members }] = await Promise.all([
-    supabase.from("tasks").select("*").eq("project_id", id).eq("due_date", date).order("created_at").returns<Task[]>(),
-    supabase.from("locations").select("*").eq("project_id", id).returns<LocationRow[]>(),
-    supabase.from("teams").select("*").eq("project_id", id).order("name").returns<Team[]>(),
-    supabase
+    db.from("tasks").select("*").eq("project_id", id).eq("due_date", date).order("created_at").returns<Task[]>(),
+    db.from("locations").select("*").eq("project_id", id).returns<LocationRow[]>(),
+    db.from("teams").select("*").eq("project_id", id).order("name").returns<Team[]>(),
+    db
       .from("project_members")
       .select("user_id, team_id, profiles(full_name, email)")
       .eq("project_id", id)

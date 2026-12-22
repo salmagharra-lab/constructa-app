@@ -1,18 +1,17 @@
 import { redirect } from "next/navigation";
-import { createClient } from "./supabase/server";
-import { isSupabaseConfigured } from "./supabase/env";
+import { isNeonConfigured } from "./neon/env";
+import { getUserDb } from "./neon/server";
 import type { Profile, Role } from "./types";
 
 export async function getSession() {
-  if (!isSupabaseConfigured) redirect("/");
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single<Profile>();
+  if (!isNeonConfigured) redirect("/");
+  const session = await getUserDb();
+  if (!session) redirect("/login");
+  const { data: profile, error } = await session.db.from("profiles").select("*").eq("id", session.userId).maybeSingle<Profile>();
+  // A database hiccup shows the error page; it must not look like being signed out.
+  if (error && !/jwt/i.test(error.message)) throw new Error("profile query failed");
   if (!profile) redirect("/login");
-  return { supabase, user, profile };
+  return { ...session, profile };
 }
 
 export async function requireRole(role: Role) {
