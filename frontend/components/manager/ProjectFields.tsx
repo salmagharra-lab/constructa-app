@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import Icon from "@/components/Icon";
 import type { Project } from "@/lib/types";
 
 /** Name/address/coordinates/radius inputs, with a "use my location" button. */
@@ -78,7 +79,7 @@ export default function ProjectFields({ project }: { project?: Project }) {
       </div>
       <div className="flex items-end">
         <button type="button" onClick={useMyLocation} disabled={locating} className="btn-ghost w-full">
-          📍 {locating ? "…" : t("useMyLocation")}
+          <Icon name="my_location" /> {locating ? "…" : t("useMyLocation")}
         </button>
       </div>
     </div>

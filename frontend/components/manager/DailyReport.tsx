@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import Icon from "@/components/Icon";
 import { generateDailyReport, type DailyReport as Report } from "@/app/manager/report-actions";
 
 /** "Generate daily report": the numbers come from the database, the text (optional) from the AI. */
@@ -27,8 +28,9 @@ export default function DailyReport({ projectId }: { projectId: string }) {
   return (
     <section aria-labelledby="report-title" className="card space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 id="report-title" className="text-lg font-bold">
-          📝 {t("title")}
+        <h2 id="report-title" className="flex scroll-mt-28 items-center gap-2 text-lg font-semibold">
+          <Icon name="assignment" className="size-[22px] text-accent" />
+          {t("title")}
         </h2>
         <button type="button" className="btn-primary ms-auto" onClick={generate} disabled={pending}>
           {pending ? t("working") : t("generate")}
@@ -58,7 +60,7 @@ function ReportBody({ report: { facts, narrative } }: { report: Report }) {
       <p className="text-sm text-stone-700">{t("for", { date: facts.date })}</p>
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {numbers.map((n) => (
-          <div key={n.label} className="rounded-xl border border-stone-300 p-3">
+          <div key={n.label} className="rounded-xl bg-tint p-3">
             <dt className="text-sm font-bold text-stone-700">{n.label}</dt>
             <dd className="text-2xl font-extrabold tabular-nums">{n.value}</dd>
           </div>
@@ -69,7 +71,7 @@ function ReportBody({ report: { facts, narrative } }: { report: Report }) {
       <TitleList title={t("pending")} items={facts.pending.titles} total={facts.pending.count} />
 
       {narrative.status === "ok" ? (
-        <div className="space-y-2 rounded-xl border-2 border-blue-700 p-3">
+        <div className="space-y-2 rounded-xl bg-tint-3 p-4">
           <h3 className="font-bold">{t("aiSummary")}</h3>
           <p className="leading-7" dir="auto">
             {narrative.value.summary}

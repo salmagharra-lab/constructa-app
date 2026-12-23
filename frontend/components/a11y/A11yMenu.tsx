@@ -48,7 +48,7 @@ export default function A11yMenu() {
   ];
 
   return (
-    <div className="fixed bottom-4 start-4 z-40">
+    <div className="a11y-fab fixed z-40">
       {open && (
         <div
           ref={panelRef}
@@ -136,7 +136,7 @@ export default function A11yMenu() {
         aria-controls="a11y-panel"
         aria-label={t("menu")}
         title={t("menu")}
-        className="grid size-14 place-items-center rounded-full bg-blue-700 text-white shadow-lg hover:bg-blue-800"
+        className="grid size-14 place-items-center rounded-full border-2 border-white bg-blue-700 text-white shadow-lg hover:bg-blue-800"
       >
         <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden fill="currentColor">
           <circle cx="12" cy="4.5" r="2" />

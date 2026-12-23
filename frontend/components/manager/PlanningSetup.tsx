@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import Icon from "@/components/Icon";
 import { addAbsence, removeAbsence, setMemberTrade } from "@/app/manager/assign-actions";
 
 export type PlanningWorker = { userId: string; name: string; trade: string | null };
@@ -23,7 +24,7 @@ export default async function PlanningSetup({
   return (
     <section className="card space-y-4">
       <h2 className="h2">
-        <span aria-hidden>🗓️ </span>
+        <Icon name="event_busy" className="size-[22px] text-accent" />
         {t("title")}
       </h2>
 
@@ -79,7 +80,7 @@ export default async function PlanningSetup({
           <input id="absence-to" name="to_date" type="date" required className="input" />
         </div>
         <div className="flex items-end">
-          <button className="btn-dark w-full">＋ {t("addAbsence")}</button>
+          <button className="btn-dark w-full">{t("addAbsence")}</button>
         </div>
       </form>
     </section>

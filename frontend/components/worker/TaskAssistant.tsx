@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import Icon from "@/components/Icon";
 import { explainTask } from "@/app/worker/assist-actions";
 import type { Explanation } from "@/lib/ai/assistant";
 import type { AiResult } from "@/lib/ai/gate";
@@ -30,8 +31,8 @@ export default function TaskAssistant({ taskId }: { taskId: string }) {
   return (
     <section className="card space-y-3">
       {!value && (
-        <button type="button" className="btn-huge w-full border-2 border-blue-700 bg-white text-blue-800" onClick={explain} disabled={pending}>
-          <span aria-hidden>💬 </span>
+        <button type="button" className="btn-dark min-h-16 w-full text-lg" onClick={explain} disabled={pending}>
+          <Icon name="forum" className="size-6" />
           {pending ? t("working") : t("explain")}
         </button>
       )}
@@ -41,7 +42,7 @@ export default function TaskAssistant({ taskId }: { taskId: string }) {
         {value && (
           <>
             <h2 className="h2">
-              <span aria-hidden>💬 </span>
+              <Icon name="forum" className="size-6 text-accent" />
               {value.title}
             </h2>
             <p className="text-lg font-semibold leading-8">{value.summary}</p>

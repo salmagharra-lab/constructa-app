@@ -45,7 +45,7 @@ export default function RealtimeRefresher({ projectId, label }: { projectId: str
   }, [projectId, router]);
 
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">
+    <span className="inline-flex items-center gap-1 rounded-full bg-go-soft px-2.5 py-1 text-xs font-bold text-go-strong">
       <span className="size-2 animate-pulse rounded-full bg-green-600" aria-hidden />
       {label}
     </span>
