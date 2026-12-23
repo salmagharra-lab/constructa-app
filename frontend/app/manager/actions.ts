@@ -179,7 +179,17 @@ export async function createTask(f: FormData) {
   const assignee_id = assign.startsWith("user:") ? assign.slice(5) : null;
   const team_id = assign.startsWith("team:") ? assign.slice(5) : null;
 
+  // Planning fields (migration 0005) are sent only when filled in, so creating a task works without it.
+  const hours = Number(str(f, "estimated_hours"));
+  const priority = Number(str(f, "priority"));
+  const planning = {
+    ...(priority === 1 || priority === 3 ? { priority } : {}),
+    ...(hours > 0 && hours <= 200 ? { estimated_hours: hours } : {}),
+    ...(str(f, "trade") ? { trade: str(f, "trade").slice(0, 60) } : {}),
+  };
+
   const { error } = await db.from("tasks").insert({
+    ...planning,
     project_id,
     title,
     due_date,

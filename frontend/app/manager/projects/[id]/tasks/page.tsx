@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import ErrorBanner from "@/components/ErrorBanner";
+import AssignmentSuggestions, { type PendingSuggestion } from "@/components/manager/AssignmentSuggestions";
+import type { SuggestionFacts } from "@/lib/assign";
 import { requireRole } from "@/lib/auth";
 import { flattenTree, locationPath } from "@/lib/locations";
 import { formatTime, localDateString } from "@/lib/time";
@@ -12,7 +14,7 @@ export default async function TasksPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; date?: string }>;
+  searchParams: Promise<{ error?: string; date?: string; note?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
@@ -35,6 +37,16 @@ export default async function TasksPage({
       .returns<Member[]>(),
   ]);
   const locations = flattenTree(locRows ?? []);
+
+  // Migration 0005 adds the planning data. Without it this page stays as it was.
+  const { data: waiting, error: planningError } = await db
+    .from("assignment_suggestions")
+    .select("id, suggested_user_id, reason, facts, tasks(title)")
+    .eq("project_id", id)
+    .eq("status", "pending")
+    .order("created_at")
+    .returns<{ id: string; suggested_user_id: string; reason: string | null; facts: SuggestionFacts; tasks: { title: string } | null }[]>();
+  const planning = !planningError;
   const nameOf = (uid: string | null) =>
     members?.find((m) => m.user_id === uid)?.profiles?.full_name || members?.find((m) => m.user_id === uid)?.profiles?.email || "";
 
@@ -44,9 +56,19 @@ export default async function TasksPage({
     return `👥 ${t("everyone")}`;
   }
 
+  const suggestions: PendingSuggestion[] = (waiting ?? []).map((s) => ({
+    id: s.id,
+    title: s.tasks?.title ?? "",
+    worker: nameOf(s.suggested_user_id),
+    reason: s.reason,
+    facts: s.facts,
+  }));
+
   return (
     <>
       <ErrorBanner code={sp.error} />
+
+      {planning && <AssignmentSuggestions projectId={id} items={suggestions} note={sp.note} />}
 
       <section className="card">
         <h2 className="h2">＋ {t("newTask")}</h2>
@@ -101,6 +123,30 @@ export default async function TasksPage({
             </label>
             <textarea id="task-instructions" name="instructions" rows={3} className="input py-2" />
           </div>
+          {planning && (
+            <>
+              <div>
+                <label className="label" htmlFor="task-priority">{t("suggestions.priority")}</label>
+                <select id="task-priority" name="priority" className="input" defaultValue="2">
+                  <option value="3">{t("suggestions.high")}</option>
+                  <option value="2">{t("suggestions.normal")}</option>
+                  <option value="1">{t("suggestions.low")}</option>
+                </select>
+              </div>
+              <div>
+                <label className="label" htmlFor="task-hours">
+                  {t("suggestions.hours")} <span className="text-stone-500">({tc("optional")})</span>
+                </label>
+                <input id="task-hours" name="estimated_hours" type="number" min="0.5" max="200" step="0.5" className="input" />
+              </div>
+              <div>
+                <label className="label" htmlFor="task-trade">
+                  {t("suggestions.trade")} <span className="text-stone-500">({tc("optional")})</span>
+                </label>
+                <input id="task-trade" name="trade" maxLength={60} className="input" />
+              </div>
+            </>
+          )}
           <div>
             <button className="btn-primary">{t("createTask")}</button>
           </div>
