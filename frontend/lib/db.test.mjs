@@ -37,7 +37,7 @@ before(async () => {
   // it is repaired here only so that the rest of the schema can be tested.
   const schema = migration("0002_app_schema.sql").replace(/ as \$\r?\n/, " as $$$$\n").replace(/^\$;/m, "$$$$;");
   await db.exec(schema);
-  for (const name of ["0003_ai_usage.sql", "0004_worker_assistant.sql", "0005_task_assignment.sql"]) await db.exec(migration(name));
+  for (const name of ["0003_ai_usage.sql", "0004_worker_assistant.sql", "0005_task_assignment.sql", "0006_worker_only_signup.sql"]) await db.exec(migration(name));
   await db.exec(`
     insert into neon_auth."user" (id, email) values ('${M1}','m1@x.test'), ('${M2}','m2@x.test'), ('${W1}','w1@x.test');
     insert into profiles (id, email, role) values ('${M1}','m1@x.test','manager'), ('${M2}','m2@x.test','manager'), ('${W1}','w1@x.test','worker');
@@ -188,4 +188,19 @@ test("check-in radius, check-out, completing a task and adding a worker still wo
   // After a worker is removed, their old rows stay usable for the manager.
   await as(M1, "delete from project_members where project_id = $1 and user_id = $2", [P1, W2]);
   await as(M1, "update tasks set title = 'renamed' where id = $1", [task]);
+});
+
+// --- Roles (0006) ------------------------------------------------------------
+
+test("signing up can't choose the manager role, and nobody can change their own", async () => {
+  const user = "00000000-0000-0000-0000-000000000008";
+  await db.query(`insert into neon_auth."user" (id, email) values ($1, 'new@x.test')`, [user]);
+  const made = await as(user, "select role from ensure_profile('New', 'manager', 'he')");
+  assert.equal(made.rows[0].role, "worker");
+  await assert.rejects(as(user, "update profiles set role = 'manager' where id = $1", [user]), /permission denied/);
+  await assert.rejects(as(user, "insert into projects (owner_id, name, lat, lng) values ($1, 'x', 32, 34)", [user]), /row-level security/);
+});
+
+test("an existing manager keeps the role after signing in again", async () => {
+  assert.equal((await as(M1, "select role from ensure_profile()")).rows[0].role, "manager");
 });

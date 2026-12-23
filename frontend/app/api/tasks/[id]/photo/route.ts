@@ -1,17 +1,18 @@
 import { MAX_PHOTO_BYTES, PHOTO_TYPES, getPhoto, putPhoto } from "@/lib/neon/photos";
-import { getUserDb } from "@/lib/neon/server";
+import { apiSession } from "@/lib/apiAuth";
 import { parseRpcError } from "@/lib/rpcErrors";
-import type { Task } from "@/lib/types";
+import type { Role, Task } from "@/lib/types";
 
 type Ctx = { params: Promise<{ id: string }> };
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 
 /** The task, only if Row Level Security lets the signed-in user see it. */
-async function visibleTask(id: string) {
+async function visibleTask(id: string, ...roles: Role[]) {
+  // Who is asking comes first: an unauthorized caller learns nothing about task ids.
+  const session = await apiSession(...roles);
+  if (!session.ok) return { error: fail(session.status, session.error) };
   if (!UUID.test(id)) return { error: fail(404, "task_not_found") };
-  const session = await getUserDb();
-  if (!session) return { error: fail(401, "not_authenticated") };
   const { data: task, error } = await session.db.from("tasks").select("*").eq("id", id).maybeSingle<Task>();
   if (error) return { error: fail(502, "generic") };
   if (!task) return { error: fail(404, "task_not_found") };
@@ -19,7 +20,7 @@ async function visibleTask(id: string) {
 }
 
 export async function GET(_request: Request, { params }: Ctx) {
-  const found = await visibleTask((await params).id);
+  const found = await visibleTask((await params).id, "manager", "worker");
   if (found.error) return found.error;
   if (!found.task.photo_path) return fail(404, "no_photo");
   try {
@@ -44,7 +45,7 @@ export async function POST(request: Request, { params }: Ctx) {
   if (!ext) return fail(415, "photo_required");
   if (Number(request.headers.get("content-length") ?? 0) > MAX_PHOTO_BYTES) return fail(413, "photo_too_large");
 
-  const found = await visibleTask((await params).id);
+  const found = await visibleTask((await params).id, "worker");
   if (found.error) return found.error;
   const { task, db } = found;
   if (task.status === "done") return Response.json({ ok: true });

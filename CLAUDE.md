@@ -43,6 +43,9 @@ Run `npm run lint` and `npm run build` in `frontend/` before every commit. Unit 
   home page hides the totals.
 - Neon project "אתר בנייה": branch `production` for the live site, branch `dev` for the dev site and
   local work. Each branch has its own addresses, users, data and storage credentials.
+- Roles: every sign-up is a `worker` (`neon/migrations/0006`). To make a manager, run in the Neon SQL Editor:
+  `update public.profiles set role = 'manager' where lower(email) = lower('person@example.com');`
+  API routes and actions check the role with `apiSession` (`lib/apiAuth.ts`); pages with `requireRole`.
 - The public address of each site must be a trusted domain in Neon Auth, on the matching Neon branch.
 - Hosting: Railway project with two environments, `production` (branch `main`) and `dev` (branch
   `dev`), each with two services: `frontend` (root `/frontend`) and `backend` (root `/backend`).
