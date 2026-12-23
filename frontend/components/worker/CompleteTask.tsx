@@ -3,10 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import Icon from "@/components/Icon";
+import { getPending, savePending, sendCompletion, type PendingCompletion } from "@/lib/outbox";
+import { useOnline } from "./usePending";
 
 /** Shrink big phone photos before upload — important on weak site reception. */
-async function compress(file: File, maxSide = 1600, quality = 0.8): Promise<Blob> {
+async function compress(file: Blob, maxSide = 1600, quality = 0.8): Promise<Blob> {
   try {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
@@ -21,19 +23,43 @@ async function compress(file: File, maxSide = 1600, quality = 0.8): Promise<Blob
   }
 }
 
+/**
+ * Closing a task: ✓ → camera → "confirm and send" or "retake" → closed at once (no manager approval).
+ * The photo is saved on the device first, so a failed upload keeps it ("pending sync") and can be retried.
+ */
 export default function CompleteTask({ taskId, projectId }: { taskId: string; projectId: string }) {
   const t = useTranslations("task");
-  const tw = useTranslations("worker");
   const tc = useTranslations("common");
   const router = useRouter();
+  const online = useOnline();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File | null>(null);
+  const item = useRef<PendingCompletion | null>(null);
+  const [photo, setPhoto] = useState<Blob | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [uploadedPath, setUploadedPath] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false); // this photo is stored on the device, waiting to be sent
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
+  // A closing saved earlier (reception dropped, page reopened) comes back as "pending sync".
+  useEffect(() => {
+    let alive = true;
+    void getPending(taskId).then((p) => {
+      if (!alive || !p) return;
+      item.current = p;
+      setPhoto(p.photo);
+      setSaved(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [taskId]);
+
+  useEffect(() => {
+    if (!photo) return setPreview(null);
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
 
   function openCamera() {
     setError(null);
@@ -44,43 +70,37 @@ export default function CompleteTask({ taskId, projectId }: { taskId: string; pr
     const picked = e.target.files?.[0];
     e.target.value = "";
     if (!picked) return;
-    setFile(picked);
-    setUploadedPath(null);
-    setPreview(URL.createObjectURL(picked));
+    item.current = null; // a new photo replaces whatever was saved
+    setPhoto(picked);
+    setSaved(false);
   }
 
-  async function confirm() {
-    if (!file) {
+  async function send() {
+    if (!photo) {
       setError(t("photoRequired"));
       return;
     }
     setBusy(true);
     setError(null);
-    const supabase = createClient();
     try {
-      let path = uploadedPath;
-      if (!path) {
-        const blob = await compress(file);
-        const ext = blob.type === "image/jpeg" ? "jpg" : (file.name.split(".").pop() ?? "jpg");
-        path = `${projectId}/${taskId}/${Date.now()}.${ext}`;
-        const { error: upErr } = await supabase.storage
-          .from("task-photos")
-          .upload(path, blob, { contentType: blob.type || "image/jpeg", upsert: false });
-        if (upErr) throw upErr;
-        setUploadedPath(path); // a retry won't upload twice
+      if (!item.current) {
+        const blob = await compress(photo);
+        item.current = { taskId, projectId, photo: blob, savedAt: Date.now() };
+        await savePending(item.current);
+        setSaved(true);
       }
-      const { error: rpcErr } = await supabase.rpc("complete_task", { p_task: taskId, p_photo_path: path });
-      if (rpcErr) throw rpcErr;
-      router.refresh();
+      const res = await sendCompletion(item.current);
+      if (res.ok) router.refresh();
+      else setError(res.permanent ? t("notFound") : t("uploadFailed"));
     } catch {
-      setError(tw("sendError"));
+      setError(t("uploadFailed"));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-4">
       <input
         ref={inputRef}
         type="file"
@@ -94,28 +114,43 @@ export default function CompleteTask({ taskId, projectId }: { taskId: string; pr
       {!preview ? (
         <>
           <button onClick={openCamera} className="btn-primary btn-huge">
+            <Icon name="photo_camera" className="size-8" />
             {t("markDone")}
           </button>
-          <p className="text-center text-sm text-stone-500">📷 {t("photoRequired")}</p>
+          <p className="text-center text-base font-medium text-stone-800">{t("photoRequired")}</p>
         </>
       ) : (
-        <div className="card space-y-3">
+        <div className={`card space-y-4 border-2 ${saved ? "border-amber-600 bg-amber-50" : "border-stone-200"}`}>
+          {saved && (
+            <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-stone-900">
+              <span className="rounded-full bg-amber-600 px-3 py-1 text-sm font-bold text-white">{t("pendingSync")}</span>
+              {t("savedLocally")}
+            </p>
+          )}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={preview} alt={t("takePhoto")} className="max-h-[50vh] w-full rounded-xl object-contain" />
-          <button onClick={confirm} disabled={busy} className="btn-primary btn-huge bg-green-600 text-white hover:bg-green-500">
-            {busy ? t("uploading") : error ? `↻ ${tc("retry")}` : `✓ ${t("confirm")}`}
+          <button onClick={send} disabled={busy} className="btn-go btn-huge">
+            <Icon name={saved ? "restart_alt" : "task_alt"} className="size-8" />
+            {busy ? t("uploading") : saved ? tc("retry") : t("confirmSend")}
           </button>
-          <button onClick={openCamera} disabled={busy} className="btn-ghost w-full">
-            📷 {t("retake")}
+          <button onClick={openCamera} disabled={busy} className="btn-ghost min-h-14 w-full text-lg">
+            <Icon name="restart_alt" />
+            {t("retake")}
           </button>
+          {!online && <p className="text-center text-base font-medium text-stone-800">{t("offlineKeep")}</p>}
         </div>
       )}
 
       {error && (
-        <p role="alert" className="rounded-xl bg-red-50 p-3 text-base font-medium text-red-700">
+        <p role="alert" className="rounded-xl border-2 border-red-700 bg-red-50 p-3 text-base font-semibold text-red-900">
           {error}
         </p>
       )}
+
+      <p className="flex items-start gap-3 rounded-xl bg-tint-3 p-4 text-sm font-medium leading-6">
+        <Icon name="info" className="size-6 text-accent-strong" />
+        {t("disclaimer")}
+      </p>
     </section>
   );
 }

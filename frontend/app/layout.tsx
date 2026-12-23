@@ -6,6 +6,7 @@ import AppFooter from "@/components/a11y/AppFooter";
 import SkipLink from "@/components/a11y/SkipLink";
 import { A11Y_INIT_SCRIPT } from "@/lib/accessibility";
 import { dirFor } from "@/lib/i18n";
+import "@fontsource-variable/rubik";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2563eb",
+  themeColor: "#0f1e36",
   width: "device-width",
   initialScale: 1,
   // Never block pinch-zoom (accessibility): no maximumScale / userScalable here.

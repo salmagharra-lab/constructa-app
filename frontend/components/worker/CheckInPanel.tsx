@@ -2,18 +2,24 @@
 
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
-import { parseRpcError } from "@/lib/rpcErrors";
+import { useCallback, useEffect, useState } from "react";
+import Icon from "@/components/Icon";
+import type { IconName } from "@/components/iconPaths";
+import { checkIn as sendCheckIn, checkOut as sendCheckOut } from "@/app/worker/actions";
+import { distanceMeters } from "@/lib/geo";
 import { formatTime, hoursBetween } from "@/lib/time";
+import { useOnline, usePending } from "./usePending";
 
 type Props = {
   projectId: string;
-  projectName: string;
   address: string | null;
+  site: { lat: number; lng: number; radiusM: number };
   openShift: { projectId: string; checkInAt: string } | null;
   otherProjectName: string | null;
 };
+
+// Where the worker is relative to the site radius. Display only: the database decides check-in.
+type Zone = { state: "unknown" } | { state: "measuring" } | { state: "inside" | "outside"; distance: number };
 
 function getPosition(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
@@ -26,12 +32,15 @@ function getPosition(): Promise<GeolocationPosition> {
   });
 }
 
-export default function CheckInPanel({ projectId, projectName, address, openShift, otherProjectName }: Props) {
+export default function CheckInPanel({ projectId, address, site, openShift, otherProjectName }: Props) {
   const t = useTranslations("worker");
   const locale = useLocale();
   const router = useRouter();
+  const online = useOnline();
+  const pendingCount = usePending().length;
   const [busy, setBusy] = useState<null | "locating" | "sending">(null);
   const [error, setError] = useState<string | null>(null);
+  const [zone, setZone] = useState<Zone>({ state: "unknown" });
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -39,6 +48,32 @@ export default function CheckInPanel({ projectId, projectName, address, openShif
     const id = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(id);
   }, [openShift]);
+
+  const measure = useCallback(async () => {
+    setZone({ state: "measuring" });
+    setError(null);
+    try {
+      const pos = await getPosition();
+      const distance = distanceMeters({ lat: pos.coords.latitude, lng: pos.coords.longitude }, site);
+      setZone({ state: distance <= site.radiusM ? "inside" : "outside", distance });
+    } catch (e) {
+      setZone({ state: "unknown" });
+      setError((e as GeolocationPositionError)?.code === 1 ? t("locationDenied") : t("locationUnavailable"));
+    }
+  }, [site, t]);
+
+  // If location access was already granted, show the radius status without an extra tap.
+  useEffect(() => {
+    if (openShift) return;
+    let alive = true;
+    navigator.permissions
+      ?.query({ name: "geolocation" })
+      .then((p) => alive && p.state === "granted" && void measure())
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [openShift, measure]);
 
   function explain(code: string, detail?: string) {
     switch (code) {
@@ -66,13 +101,12 @@ export default function CheckInPanel({ projectId, projectName, address, openShif
     }
     setBusy("sending");
     try {
-      const { error } = await createClient().rpc("check_in", {
-        p_project: projectId,
-        p_lat: pos.coords.latitude,
-        p_lng: pos.coords.longitude,
-      });
-      if (error) {
-        const { code, detail } = parseRpcError(error.message);
+      const res = await sendCheckIn(projectId, pos.coords.latitude, pos.coords.longitude);
+      if (res.error !== null) {
+        const { error: code, detail } = res;
+        if (code === "outside_radius" && detail && !Number.isNaN(Number(detail))) {
+          setZone({ state: "outside", distance: Number(detail) });
+        }
         setError(explain(code, detail));
       } else router.refresh();
     } catch {
@@ -86,8 +120,8 @@ export default function CheckInPanel({ projectId, projectName, address, openShif
     setError(null);
     setBusy("sending");
     try {
-      const { error } = await createClient().rpc("check_out");
-      if (error) setError(explain(parseRpcError(error.message).code));
+      const res = await sendCheckOut();
+      if (res.error !== null) setError(explain(res.error));
       else router.refresh();
     } catch {
       setError(t("sendError"));
@@ -98,34 +132,69 @@ export default function CheckInPanel({ projectId, projectName, address, openShif
 
   const onSite = openShift !== null;
   const hours = openShift ? hoursBetween(openShift.checkInAt, null, now) : 0;
+  const clock = `${Math.floor(hours)}:${String(Math.floor((hours % 1) * 60)).padStart(2, "0")}`;
+
+  // One clear status block. Colors always come with an icon and a word, never color alone.
+  const status: { tone: string; icon: IconName; label: string; detail: string } = onSite
+    ? { tone: "border-green-700 bg-green-50 text-green-950", icon: "check_circle", label: t("statusCheckedIn"), detail: `${t("onSiteSince", { time: formatTime(openShift.checkInAt, locale) })} · ${clock}` }
+    : zone.state === "inside"
+      ? { tone: "border-green-700 bg-green-50 text-green-950", icon: "location_on", label: t("statusInside"), detail: t("distanceFromSite", { m: zone.distance }) }
+      : zone.state === "outside"
+        ? { tone: "border-red-700 bg-red-50 text-red-950", icon: "warning", label: t("statusOutside"), detail: t("distanceFromSite", { m: zone.distance }) }
+        : zone.state === "measuring"
+          ? { tone: "border-stone-300 bg-tint text-ink", icon: "my_location", label: t("gettingLocation"), detail: "" }
+          : { tone: "border-stone-300 bg-tint text-ink", icon: "badge", label: t("notOnSite"), detail: "" };
 
   return (
-    <section className={`card space-y-3 ${onSite ? "border-green-300 bg-green-50" : ""}`}>
+    <section id="attendance" className="card scroll-mt-20 space-y-4" aria-labelledby="site-name">
       <div>
-        <p className="text-lg font-bold">{otherProjectName ?? projectName}</p>
-        {address && !otherProjectName && <p className="text-sm text-stone-500">{address}</p>}
+        <p id="site-name" className="text-xl font-bold">
+          {otherProjectName ?? t("nav.attendance")}
+        </p>
+        {address && !otherProjectName && <p className="text-base text-stone-600">{address}</p>}
       </div>
-      <p className={`flex items-center gap-2 text-base font-semibold ${onSite ? "text-green-800" : "text-stone-500"}`}>
-        <span className={`size-3 rounded-full ${onSite ? "animate-pulse bg-green-600" : "bg-stone-300"}`} aria-hidden />
-        {onSite
-          ? `${t("onSiteSince", { time: formatTime(openShift.checkInAt, locale) })} · ${Math.floor(hours)}:${String(
-              Math.floor((hours % 1) * 60),
-            ).padStart(2, "0")}`
-          : t("notOnSite")}
-      </p>
+
+      <div role="status" className={`flex items-center gap-4 rounded-xl border-2 p-4 ${status.tone}`}>
+        <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-xl bg-white shadow-sm">
+          <Icon name={status.icon} className="size-8" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-2xl font-extrabold leading-tight">{status.label}</p>
+          {status.detail && <p className="text-lg font-medium">{status.detail}</p>}
+        </div>
+      </div>
+
+      {(pendingCount > 0 || !online) && (
+        <p className="flex flex-wrap gap-2">
+          {pendingCount > 0 && (
+            <span className="rounded-full bg-amber-600 px-3 py-1 text-sm font-bold text-white">{t("statusPending")} · {pendingCount}</span>
+          )}
+          {!online && <span className="rounded-full bg-stone-800 px-3 py-1 text-sm font-bold text-white">{t("offlineNow")}</span>}
+        </p>
+      )}
 
       {onSite ? (
         <button onClick={checkOut} disabled={busy !== null} className="btn-dark btn-huge">
-          {busy ? "…" : `⏹ ${t("checkOut")}`}
+          <Icon name="stop_circle" className="size-8" />
+          {busy ? "…" : t("checkOut")}
         </button>
       ) : (
-        <button onClick={checkIn} disabled={busy !== null} className="btn-primary btn-huge">
-          {busy === "locating" ? t("gettingLocation") : busy === "sending" ? "…" : `📍 ${t("checkIn")}`}
-        </button>
+        <>
+          <button onClick={checkIn} disabled={busy !== null} className="btn-primary btn-huge">
+            <Icon name="location_on" className="size-8" />
+            {busy === "locating" ? t("gettingLocation") : busy === "sending" ? "…" : t("checkIn")}
+          </button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-base text-stone-700">{t("siteRadius", { m: site.radiusM })}</p>
+            <button onClick={measure} disabled={busy !== null || zone.state === "measuring"} className="btn-ghost min-h-12">
+              {t("checkLocation")}
+            </button>
+          </div>
+        </>
       )}
 
       {error && (
-        <p role="alert" className="rounded-xl bg-red-50 p-3 text-base font-medium text-red-700">
+        <p role="alert" className="rounded-xl border-2 border-red-700 bg-red-50 p-3 text-base font-semibold text-red-900">
           {error}
         </p>
       )}

@@ -1,12 +1,15 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import {
-  OWNER_DEVICE_COOKIE,
-  SKIP_AUTO_LOGIN_COOKIE,
-  SUPABASE_ANON_KEY,
-  SUPABASE_URL,
-  isSupabaseConfigured,
-} from "@/lib/supabase/env";
+  SESSION_COOKIE,
+  TOKEN_COOKIE,
+  isFresh,
+  originFrom,
+  renew,
+  signInWithPassword,
+  writeAuthCookies,
+  type AuthSession,
+} from "@/lib/neon/auth";
+import { OWNER_DEVICE_COOKIE, SKIP_AUTO_LOGIN_COOKIE, isNeonConfigured } from "@/lib/neon/env";
 
 // /api/neon/* routes do their own Neon Auth check and return 401 (no redirect to /login).
 const PUBLIC_PATHS = ["/login", "/signup", "/accessibility", "/owner-device", "/api/neon"];
@@ -23,51 +26,60 @@ function isOwnerDevice(request: NextRequest) {
 }
 
 export async function middleware(request: NextRequest) {
-  if (!isSupabaseConfigured) return NextResponse.next();
+  if (!isNeonConfigured) return NextResponse.next();
 
-  let response = NextResponse.next({ request });
-  const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
-      setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-      },
-    },
-  });
+  const origin = originFrom(request.headers);
+  const path = request.nextUrl.pathname;
+  let signedIn = isFresh(request.cookies.get(TOKEN_COOKIE)?.value);
+  let fresh: AuthSession | null = null;
+  let expired = false;
 
-  let {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // The 15-minute token ran out: get a new one with the long-lived session.
+  const session = request.cookies.get(SESSION_COOKIE)?.value;
+  if (!signedIn && session) {
+    try {
+      const renewed = await renew(session, origin);
+      if (renewed === "invalid") expired = true;
+      else fresh = renewed;
+    } catch {
+      // Neon Auth unreachable: keep the cookies, the next request tries again.
+    }
+  }
 
+  let ownerSignIn = false;
   if (
-    !user &&
+    !signedIn &&
+    !fresh &&
     OWNER_EMAIL &&
     OWNER_PASSWORD &&
     !request.cookies.has(SKIP_AUTO_LOGIN_COOKIE) &&
     isOwnerDevice(request)
   ) {
-    const { data } = await supabase.auth.signInWithPassword({ email: OWNER_EMAIL, password: OWNER_PASSWORD });
-    user = data.user;
-    if (user && request.nextUrl.pathname === "/login") {
-      const url = request.nextUrl.clone();
-      url.pathname = "/";
-      const redirect = NextResponse.redirect(url);
-      response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
-      return redirect;
+    const result = await signInWithPassword(OWNER_EMAIL, OWNER_PASSWORD, origin).catch(() => null);
+    if (result?.ok) {
+      fresh = result.auth;
+      ownerSignIn = true;
     }
   }
 
-  const path = request.nextUrl.pathname;
-  const isPublic = PUBLIC_PATHS.some((p) => path.startsWith(p));
-  if (!user && !isPublic && path !== "/") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = "";
-    return NextResponse.redirect(url);
+  if (fresh) {
+    signedIn = true;
+    // Visible to the page rendered by this very request.
+    request.cookies.set(SESSION_COOKIE, fresh.session);
+    request.cookies.set(TOKEN_COOKIE, fresh.token);
+  }
+
+  let response: NextResponse;
+  const isPublic = path === "/" || PUBLIC_PATHS.some((p) => path.startsWith(p));
+  if (ownerSignIn && path === "/login") response = NextResponse.redirect(new URL("/", origin));
+  else if (signedIn || isPublic) response = NextResponse.next({ request });
+  else if (path.startsWith("/api/")) response = NextResponse.json({ error: "not_authenticated" }, { status: 401 });
+  else response = NextResponse.redirect(new URL("/login", origin));
+
+  if (fresh) writeAuthCookies(response.cookies, fresh, origin);
+  else if (expired) {
+    response.cookies.delete(SESSION_COOKIE);
+    response.cookies.delete(TOKEN_COOKIE);
   }
   return response;
 }

@@ -1,13 +1,50 @@
 @import "tailwindcss";
 
+/* Design tokens from the team's Stitch project ("Field Engineering Operations"):
+   navy structure, safety orange for actions, cool light surfaces, Rubik. */
 @theme {
-  --color-brand: #2563eb;
-  --color-brand-dark: #1d4ed8;
-  --color-ink: #1c1917;
-  --color-paper: #fafaf9;
-  --color-ok: #16a34a;
-  --color-bad: #dc2626;
-  --font-sans: "Segoe UI", system-ui, -apple-system, "Noto Sans Hebrew", "Noto Sans Arabic", "Noto Sans Thai",
+  --color-navy: #0f1e36;
+  --color-navy-deep: #000412;
+  --color-navy-soft: #394761;
+  --color-on-navy: #b8c7e6; /* secondary text on navy */
+  --color-accent: #fd761a; /* buttons and marks; text on it is navy (white on it is too faint) */
+  --color-accent-strong: #9d4300; /* orange text on a light background */
+  --color-accent-soft: #ffdbca;
+  --color-go: #009a43; /* bars and marks */
+  --color-go-strong: #005320; /* green text */
+  --color-go-soft: #c8fad0;
+  --color-alert: #ba1a1a;
+  --color-alert-strong: #93000a;
+  --color-alert-soft: #ffdad6;
+  --color-tint: #eff4ff;
+  --color-tint-2: #e5eeff;
+  --color-tint-3: #dce9ff;
+  --color-tint-4: #d3e4fe;
+  --color-ink: #0b1c30;
+  --color-muted: #44474d;
+  --color-line: #c5c6ce;
+  --color-paper: #f8f9ff;
+  /* Existing screens use Tailwind's stone (greys) and blue (brand): map them to the same palette. */
+  --color-stone-50: #f8f9ff;
+  --color-stone-100: #eff4ff;
+  --color-stone-200: #dce3f0;
+  --color-stone-300: #c5cad6;
+  --color-stone-400: #75777e;
+  --color-stone-500: #555a66;
+  --color-stone-600: #44474d;
+  --color-stone-700: #394761;
+  --color-stone-800: #213145;
+  --color-stone-900: #0b1c30;
+  --color-stone-950: #0b1c30;
+  --color-blue-50: #eff4ff;
+  --color-blue-100: #dce9ff;
+  --color-blue-200: #b8c7e6;
+  --color-blue-400: #7886a3;
+  --color-blue-600: #0f1e36;
+  --color-blue-700: #0f1e36;
+  --color-blue-800: #0c1b33;
+  --color-blue-950: #0b1c30;
+  --font-sans: "Rubik Variable", "Segoe UI", system-ui, -apple-system, "Noto Sans Hebrew", "Noto Sans Arabic", "Noto Sans Thai",
     Tahoma, Arial, sans-serif;
 }
 
@@ -15,6 +52,10 @@ html {
   color-scheme: light;
 }
 
+/* Moving to a page focuses <main>: keep its first line below the sticky top bar. */
+main {
+  scroll-margin-top: 8rem;
+}
 body {
   background: var(--color-paper);
   color: var(--color-ink);
@@ -29,6 +70,7 @@ body {
 /* Clear focus indicator for keyboard users */
 :focus-visible {
   outline: 3px solid #1d4ed8;
+  box-shadow: 0 0 0 2px #fff; /* keeps the ring visible on navy */
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -41,7 +83,7 @@ body {
   z-index: 100;
   padding: 0.75rem 1rem;
   border-radius: 0.75rem;
-  background: #1c1917;
+  background: #0f1e36;
   color: #fff;
   font-weight: 700;
 }
@@ -72,6 +114,10 @@ html.a11y-contrast {
   --color-stone-700: #000;
   --color-paper: #fff;
   --color-ink: #000;
+  --color-muted: #000;
+  --color-line: #000;
+  --color-on-navy: #fff;
+  --color-accent-strong: #5c2400;
 }
 html.a11y-contrast body {
   background: #fff;
@@ -109,32 +155,82 @@ html.a11y-no-motion *::after {
   scroll-behavior: auto !important;
 }
 @utility card {
-  @apply rounded-2xl border border-stone-200 bg-white p-4 shadow-sm;
+  @apply rounded-xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5;
 }
 @utility input {
-  @apply min-h-12 w-full rounded-xl border border-stone-300 bg-white px-3 text-base outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-200;
+  @apply min-h-12 w-full rounded-lg border border-stone-400 bg-tint px-3 text-base outline-none focus:border-navy focus:bg-white focus:ring-2 focus:ring-navy;
 }
 @utility label {
-  @apply mb-1 block text-sm font-medium text-stone-600;
+  @apply mb-1 block text-sm font-semibold text-muted;
 }
 @utility btn {
   @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-base font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility btn-primary {
-  @apply btn bg-blue-600 text-white hover:bg-blue-700;
+  @apply btn bg-accent text-ink shadow-md hover:bg-[#ff8c3f];
 }
 @utility btn-dark {
-  @apply btn bg-stone-900 text-white hover:bg-stone-800;
+  @apply btn bg-navy text-white hover:bg-navy-soft;
 }
 @utility btn-ghost {
-  @apply btn border border-stone-300 bg-white text-stone-800 hover:bg-stone-50;
+  @apply btn bg-tint-3 text-ink hover:bg-tint-4;
 }
 @utility btn-danger {
-  @apply btn border border-red-200 bg-white text-red-700 hover:bg-red-50;
+  @apply btn bg-alert text-white hover:bg-alert-strong;
+}
+@utility btn-go {
+  @apply btn bg-green-700 text-white shadow-md hover:bg-green-800;
 }
 @utility btn-huge {
-  @apply min-h-24 w-full rounded-3xl text-2xl;
+  @apply min-h-24 w-full rounded-2xl text-2xl;
 }
 @utility h2 {
-  @apply mb-3 text-lg font-bold;
+  @apply mb-3 flex items-center gap-2 text-lg font-semibold;
+}
+@utility chip {
+  white-space: nowrap;
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold;
+}
+@utility icon-box {
+  @apply grid size-12 shrink-0 place-items-center rounded-xl bg-tint-3 text-navy;
+}
+
+/* The manager area has a fixed side menu (18rem) on wide screens, the worker area a bottom bar. */
+.a11y-fab {
+  bottom: 1rem;
+  inset-inline-start: 1rem;
+}
+body:has([data-bottom-nav]) .a11y-fab {
+  bottom: 6rem;
+}
+@media (min-width: 64rem) {
+  body:has([data-sidebar]) .a11y-fab {
+    inset-inline: auto 1rem;
+  }
+  body:has([data-sidebar]) > footer {
+    margin-inline-start: 18rem;
+    max-width: none;
+  }
+}
+
+dialog.drawer {
+  margin: 0;
+  max-height: none;
+  height: 100dvh;
+  inset-inline: 0 auto;
+}
+dialog.drawer::backdrop {
+  background: rgb(15 30 54 / 0.6);
+}
+
+@media print {
+  [data-sidebar],
+  [data-no-print],
+  .a11y-fab,
+  body > footer {
+    display: none !important;
+  }
+  [data-shell] {
+    padding: 0 !important;
+  }
 }

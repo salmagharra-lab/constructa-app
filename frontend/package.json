@@ -6,23 +6,26 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test \"lib/**/*.test.mjs\""
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1194.0",
-    "@aws-sdk/s3-request-presigner": "^3.1194.0",
-    "@neon/config": "^1.18.1",
-    "@neon/env": "^2.1.30",
-    "@neon/realtime": "^0.2.3",
-    "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.119.2",
+    "@anthropic-ai/sdk": "^1.24.0",
+    "@aws-sdk/client-s3": "^3.1195.0",
+    "@fontsource-variable/rubik": "^5.3.1",
+    "@neon/config": "^1.19.0",
+    "@neon/env": "^2.1.32",
+    "@neon/postgrest-js": "^0.3.0",
+    "@neon/realtime": "^0.3.0",
     "next": "15.5.29",
     "next-intl": "^3.26.5",
     "pg": "^8.23.1",
     "react": "19.1.0",
-    "react-dom": "19.1.0"
+    "react-dom": "19.1.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",

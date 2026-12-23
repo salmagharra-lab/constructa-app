@@ -1,10 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
-import Header from "@/components/Header";
-import ProjectTabs from "@/components/manager/ProjectTabs";
+import ManagerShell from "@/components/manager/ManagerShell";
 import { requireRole } from "@/lib/auth";
-import type { Project } from "@/lib/types";
+import { localDateString } from "@/lib/time";
 
 export default async function ProjectLayout({
   children,
@@ -14,30 +11,18 @@ export default async function ProjectLayout({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { supabase, profile } = await requireRole("manager");
-  const t = await getTranslations("manager");
-  const { data: project } = await supabase
-    .from("projects")
-    .select("*")
-    .eq("id", id)
-    .eq("owner_id", profile.id)
-    .maybeSingle<Project>();
+  const { db, profile } = await requireRole("manager");
+  const [{ data: projects }, { data: open }, { data: late }] = await Promise.all([
+    db.from("projects").select("id, name").eq("owner_id", profile.id).order("name").returns<{ id: string; name: string }[]>(),
+    db.from("attendance").select("user_id").eq("project_id", id).is("check_out_at", null).returns<{ user_id: string }[]>(),
+    db.from("tasks").select("id").eq("project_id", id).eq("status", "open").lt("due_date", localDateString()).returns<{ id: string }[]>(),
+  ]);
+  const project = projects?.find((p) => p.id === id);
   if (!project) notFound();
 
   return (
-    <>
-      <Header home="/manager" name={profile.full_name} />
-      <div className="mx-auto max-w-5xl px-4 pt-4">
-        <Link href="/manager" className="text-sm text-stone-500 hover:underline">
-          {t("projects")}
-        </Link>
-        <h1 className="text-2xl font-bold">{project.name}</h1>
-        {project.address && <p className="text-sm text-stone-500">{project.address}</p>}
-        <div className="mt-3">
-          <ProjectTabs projectId={project.id} />
-        </div>
-      </div>
-      <main id="main" tabIndex={-1} className="mx-auto max-w-5xl space-y-6 p-4 pb-16">{children}</main>
-    </>
+    <ManagerShell name={profile.full_name} project={project} projects={projects ?? []} onSite={open?.length ?? 0} overdue={late?.length ?? 0}>
+      {children}
+    </ManagerShell>
   );
 }
