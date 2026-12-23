@@ -64,7 +64,7 @@ export default async function AttendancePage({
           <ul className="space-y-3">
             {rows.map((r) => (
               <li key={r.id} className="rounded-xl border border-stone-200 p-3">
-                <form action={saveAttendance} className="grid items-end gap-2 sm:grid-cols-[1fr_auto_auto_1fr_auto]">
+                <form action={saveAttendance} className="grid items-end gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_1fr_auto]">
                   <input type="hidden" name="id" value={r.id} />
                   <input type="hidden" name="return_to" value={back} />
                   <div>
@@ -109,7 +109,7 @@ export default async function AttendancePage({
 
       <section className="card">
         <h2 className="h2">＋ {t("addShift")}</h2>
-        <form action={addShift} className="grid items-end gap-2 sm:grid-cols-[1fr_auto_auto_1fr_auto]">
+        <form action={addShift} className="grid items-end gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_1fr_auto]">
           <input type="hidden" name="project_id" value={id} />
           <input type="hidden" name="return_to" value={back} />
           <label className="text-xs text-stone-500">
