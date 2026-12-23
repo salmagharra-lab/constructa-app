@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import Icon from "@/components/Icon";
+import type { IconName } from "@/components/iconPaths";
 import type { ExceptionItem, ExceptionKind } from "@/lib/exceptions";
 
-const KIND_ICON: Record<ExceptionKind, string> = { hours: "🕒", geofence: "📍", tasks: "📋" };
+const KIND_ICON: Record<ExceptionKind, IconName> = { hours: "schedule", geofence: "location_on", tasks: "assignment" };
 
 /**
  * Separate review queue: hours, site-radius and overdue-task flags. It is only for the manager to
@@ -11,31 +13,32 @@ const KIND_ICON: Record<ExceptionKind, string> = { hours: "🕒", geofence: "�
 export default async function ExceptionsQueue({ items, projectId }: { items: ExceptionItem[]; projectId: string }) {
   const t = await getTranslations("manager");
   return (
-    <section aria-labelledby="exceptions-title" className="card border-2 border-amber-600">
+    <section aria-labelledby="exceptions-title" className="card">
       <div className="mb-1 flex flex-wrap items-center gap-2">
-        <h2 id="exceptions-title" className="text-lg font-bold">
-          ⚑ {t("exceptionsTitle")}
+        <h2 id="exceptions-title" className="flex items-center gap-2 text-lg font-semibold">
+          <Icon name="flag" className="size-[22px] text-accent" />
+          {t("exceptionsTitle")}
         </h2>
         <span
-          className={`rounded-full px-3 py-0.5 text-sm font-bold tabular-nums ${items.length ? "bg-amber-600 text-white" : "bg-green-700 text-white"}`}
+          className={`rounded-full px-3 py-0.5 text-sm font-bold tabular-nums ${items.length ? "bg-accent-soft text-accent-strong" : "bg-green-700 text-white"}`}
         >
           {items.length}
         </span>
-        <Link href={`/manager/projects/${projectId}/attendance`} className="ms-auto btn-ghost min-h-10 text-sm">
+        <Link href={`/manager/projects/${projectId}/attendance`} className="btn-ghost ms-auto text-sm">
           {t("fixAttendance")}
         </Link>
       </div>
       <p className="mb-3 text-sm text-stone-700">{t("exceptionsHint")}</p>
 
       {items.length === 0 ? (
-        <p className="font-semibold text-green-900">✓ {t("exceptionsNone")}</p>
+        <p className="flex items-center gap-2 font-semibold text-go-strong">
+          <Icon name="check_circle" /> {t("exceptionsNone")}
+        </p>
       ) : (
         <ul className="divide-y divide-stone-200">
           {items.map((item) => (
             <li key={item.id} className="flex items-start gap-3 py-2.5">
-              <span aria-hidden className="mt-0.5 text-xl">
-                {KIND_ICON[item.kind]}
-              </span>
+              <Icon name={KIND_ICON[item.kind]} className="mt-0.5 size-5 text-accent-strong" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-stone-700">
                   {t(`exceptionKind.${item.kind}`)}

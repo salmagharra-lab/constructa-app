@@ -5,7 +5,7 @@ export default async function ErrorBanner({ code }: { code?: string }) {
   const t = await getTranslations("errors");
   const message = t.has(code) ? t(code) : t("generic");
   return (
-    <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 font-medium text-red-700">
+    <p role="alert" className="rounded-xl bg-alert-soft p-4 font-semibold text-alert-strong">
       {message}
     </p>
   );

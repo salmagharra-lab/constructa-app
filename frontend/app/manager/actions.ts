@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireRole } from "@/lib/auth";
 import { parseRpcError } from "@/lib/rpcErrors";
 import { fromLocalInput } from "@/lib/time";
 import { LOCATION_KINDS, type LocationKind } from "@/lib/types";
@@ -34,13 +34,9 @@ function done(path: string): never {
   redirect(url.pathname + url.search);
 }
 
-async function db() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-  return { supabase, user };
+/** A Server Action can be called by anyone, so each one checks the role; RLS then limits the rows. */
+async function asManager() {
+  return requireRole("manager");
 }
 
 function readProjectFields(f: FormData) {
@@ -57,12 +53,12 @@ function readProjectFields(f: FormData) {
 // --- Projects ---------------------------------------------------------------
 
 export async function createProject(f: FormData) {
-  const { supabase, user } = await db();
+  const { db, userId } = await asManager();
   const fields = readProjectFields(f);
   if (!fields) fail("/manager", "invalid");
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from("projects")
-    .insert({ ...fields, owner_id: user.id })
+    .insert({ ...fields, owner_id: userId })
     .select("id")
     .single();
   if (error || !data) fail("/manager", "generic");
@@ -70,12 +66,12 @@ export async function createProject(f: FormData) {
 }
 
 export async function updateProject(f: FormData) {
-  const { supabase } = await db();
+  const { db } = await asManager();
   const id = str(f, "project_id");
   const back = returnTo(f, `/manager/projects/${id}/setup`);
   const fields = readProjectFields(f);
   if (!fields) fail(back, "invalid");
-  const { error } = await supabase.from("projects").update(fields).eq("id", id);
+  const { error } = await db.from("projects").update(fields).eq("id", id);
   if (error) fail(back, "generic");
   done(back);
 }
@@ -83,13 +79,13 @@ export async function updateProject(f: FormData) {
 // --- Locations --------------------------------------------------------------
 
 export async function addLocation(f: FormData) {
-  const { supabase } = await db();
+  const { db } = await asManager();
   const project_id = str(f, "project_id");
   const back = returnTo(f, `/manager/projects/${project_id}/setup`);
   const kind = str(f, "kind") as LocationKind;
   const name = str(f, "name");
   if (!name || !LOCATION_KINDS.includes(kind)) fail(back, "invalid");
-  const { error } = await supabase
+  const { error } = await db
     .from("locations")
     .insert({ project_id, name, kind, parent_id: optional(f, "parent_id"), sort: Number(str(f, "sort") || 0) });
   if (error) fail(back, "generic");
@@ -97,9 +93,9 @@ export async function addLocation(f: FormData) {
 }
 
 export async function deleteLocation(f: FormData) {
-  const { supabase } = await db();
+  const { db } = await asManager();
   const back = returnTo(f, "/manager");
-  const { error } = await supabase.from("locations").delete().eq("id", str(f, "id"));
+  const { error } = await db.from("locations").delete().eq("id", str(f, "id"));
   if (error) fail(back, "generic");
   done(back);
 }
@@ -107,31 +103,31 @@ export async function deleteLocation(f: FormData) {
 // --- Teams & members --------------------------------------------------------
 
 export async function addTeam(f: FormData) {
-  const { supabase } = await db();
+  const { db } = await asManager();
   const project_id = str(f, "project_id");
   const back = returnTo(f, `/manager/projects/${project_id}/setup`);
   const name = str(f, "name");
   if (!name) fail(back, "invalid");
-  const { error } = await supabase.from("teams").insert({ project_id, name });
+  const { error } = await db.from("teams").insert({ project_id, name });
   if (error) fail(back, "generic");
   done(back);
 }
 
 export async function deleteTeam(f: FormData) {
-  const { supabase } = await db();
+  const { db } = await asManager();
   const back = returnTo(f, "/manager");
-  const { error } = await supabase.from("teams").delete().eq("id", str(f, "id"));
+  const { error } = await db.from("teams").delete().eq("id", str(f, "id"));
   if (error) fail(back, "generic");
   done(back);
 }
 
 export async function addMember(f: FormData) {
-  const { supabase } = await db();
+  const { db } = await asManager();
   const project_id = str(f, "project_id");
   const back = returnTo(f, `/manager/projects/${project_id}/setup`);
   const email = str(f, "email");
   if (!email) fail(back, "invalid");
-  const { error } = await supabase.rpc("add_member_by_email", {
+  const { error } = await db.rpc("add_member_by_email", {
     p_project: project_id,
     p_email: email,
     p_team: optional(f, "team_id"),
@@ -141,10 +137,10 @@ export async function addMember(f: FormData) {
 }
 
 export async function setMemberTeam(f: FormData) {
-  const { supabase } = await db();
+  const { db } = await asManager();
   const project_id = str(f, "project_id");
   const back = returnTo(f, `/manager/projects/${project_id}/setup`);
-  const { error } = await supabase
+  const { error } = await db
     .from("project_members")
     .update({ team_id: optional(f, "team_id") })
     .eq("project_id", project_id)
@@ -154,10 +150,10 @@ export async function setMemberTeam(f: FormData) {
 }
 
 export async function removeMember(f: FormData) {
-  const { supabase } = await db();
+  const { db } = await asManager();
   const project_id = str(f, "project_id");
   const back = returnTo(f, `/manager/projects/${project_id}/setup`);
-  const { error } = await supabase
+  const { error } = await db
     .from("project_members")
     .delete()
     .eq("project_id", project_id)
@@ -169,7 +165,7 @@ export async function removeMember(f: FormData) {
 // --- Tasks ------------------------------------------------------------------
 
 export async function createTask(f: FormData) {
-  const { supabase } = await db();
+  const { db } = await asManager();
   const project_id = str(f, "project_id");
   const back = returnTo(f, `/manager/projects/${project_id}/tasks`);
   const title = str(f, "title");
@@ -182,7 +178,17 @@ export async function createTask(f: FormData) {
   const assignee_id = assign.startsWith("user:") ? assign.slice(5) : null;
   const team_id = assign.startsWith("team:") ? assign.slice(5) : null;
 
-  const { error } = await supabase.from("tasks").insert({
+  // Planning fields (migration 0005) are sent only when filled in, so creating a task works without it.
+  const hours = Number(str(f, "estimated_hours"));
+  const priority = Number(str(f, "priority"));
+  const planning = {
+    ...(priority === 1 || priority === 3 ? { priority } : {}),
+    ...(hours > 0 && hours <= 200 ? { estimated_hours: hours } : {}),
+    ...(str(f, "trade") ? { trade: str(f, "trade").slice(0, 60) } : {}),
+  };
+
+  const { error } = await db.from("tasks").insert({
+    ...planning,
     project_id,
     title,
     due_date,
@@ -193,13 +199,13 @@ export async function createTask(f: FormData) {
     instructions: optional(f, "instructions"),
   });
   if (error) fail(back, "generic");
-  done(withParam(back, "date", due_date));
+  done(`/manager/projects/${project_id}/tasks`);
 }
 
 export async function deleteTask(f: FormData) {
-  const { supabase } = await db();
+  const { db } = await asManager();
   const back = returnTo(f, "/manager");
-  const { error } = await supabase.from("tasks").delete().eq("id", str(f, "id"));
+  const { error } = await db.from("tasks").delete().eq("id", str(f, "id"));
   if (error) fail(back, "generic");
   done(back);
 }
@@ -207,18 +213,18 @@ export async function deleteTask(f: FormData) {
 // --- Attendance corrections (manager only) -----------------------------------
 
 export async function saveAttendance(f: FormData) {
-  const { supabase, user } = await db();
+  const { db, userId } = await asManager();
   const back = returnTo(f, "/manager");
   const check_in_at = fromLocalInput(str(f, "check_in_at"));
   const check_out_at = fromLocalInput(str(f, "check_out_at"));
   if (!check_in_at || (check_out_at && check_out_at < check_in_at)) fail(back, "invalid");
-  const { error } = await supabase
+  const { error } = await db
     .from("attendance")
     .update({
       check_in_at,
       check_out_at,
       edit_note: optional(f, "edit_note"),
-      edited_by: user.id,
+      edited_by: userId,
       edited_at: new Date().toISOString(),
     })
     .eq("id", str(f, "id"));
@@ -227,20 +233,20 @@ export async function saveAttendance(f: FormData) {
 }
 
 export async function addShift(f: FormData) {
-  const { supabase, user } = await db();
+  const { db, userId } = await asManager();
   const project_id = str(f, "project_id");
   const back = returnTo(f, `/manager/projects/${project_id}/attendance`);
   const check_in_at = fromLocalInput(str(f, "check_in_at"));
   const check_out_at = fromLocalInput(str(f, "check_out_at"));
   const user_id = str(f, "user_id");
   if (!user_id || !check_in_at || !check_out_at || check_out_at < check_in_at) fail(back, "invalid");
-  const { error } = await supabase.from("attendance").insert({
+  const { error } = await db.from("attendance").insert({
     project_id,
     user_id,
     check_in_at,
     check_out_at,
     edit_note: optional(f, "edit_note"),
-    edited_by: user.id,
+    edited_by: userId,
     edited_at: new Date().toISOString(),
   });
   if (error) fail(back, "generic");

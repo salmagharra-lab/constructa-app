@@ -1,12 +1,9 @@
 "use client";
 
-import { createClient } from "@/lib/supabase/client";
-import { parseRpcError } from "@/lib/rpcErrors";
-
 /**
  * Task closings (photo + ✓) are first saved on the device, then sent. If reception drops, the
  * item stays here with a "pending sync" badge and is sent again (automatically when the phone is
- * back online, or with the retry button). `complete_task` is idempotent, so a repeated send is safe.
+ * back online, or with the retry button). Closing a closed task does nothing, so a repeated send is safe.
  * Check-in/out are NOT queued: the server records the time of the request, so a late send would
  * give wrong hours.
  */
@@ -14,8 +11,6 @@ export type PendingCompletion = {
   taskId: string;
   projectId: string;
   photo: Blob;
-  /** Set once the photo upload succeeded, so a retry doesn't upload twice. */
-  uploadedPath: string | null;
   savedAt: number;
 };
 
@@ -88,7 +83,7 @@ export async function removePending(taskId: string): Promise<void> {
 
 const inflight = new Map<string, Promise<SendResult>>();
 
-/** Upload the photo (once) and close the task. Concurrent calls for one task share a single send. */
+/** Send the photo and close the task, in one request. Concurrent calls for one task share a single send. */
 export function sendCompletion(item: PendingCompletion): Promise<SendResult> {
   const running = inflight.get(item.taskId);
   if (running) return running;
@@ -99,21 +94,13 @@ export function sendCompletion(item: PendingCompletion): Promise<SendResult> {
 
 async function doSend(item: PendingCompletion): Promise<SendResult> {
   try {
-    const supabase = createClient();
-    if (!item.uploadedPath) {
-      const type = item.photo.type || "image/jpeg";
-      const ext = type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg";
-      const path = `${item.projectId}/${item.taskId}/${Date.now()}.${ext}`;
-      const { error } = await supabase.storage.from("task-photos").upload(path, item.photo, { contentType: type, upsert: false });
-      if (error) return { ok: false, permanent: false };
-      item.uploadedPath = path;
-      await savePending(item);
-    }
-    const { error } = await supabase.rpc("complete_task", { p_task: item.taskId, p_photo_path: item.uploadedPath });
-    if (error) {
-      // task_not_found never succeeds on retry (task removed or no longer visible to this worker).
-      return { ok: false, permanent: parseRpcError(error.message).code === "task_not_found" };
-    }
+    const res = await fetch(`/api/tasks/${item.taskId}/photo`, {
+      method: "POST",
+      headers: { "content-type": item.photo.type || "image/jpeg" },
+      body: item.photo,
+    });
+    // 404: the task was removed or is no longer visible to this worker, so a retry never succeeds.
+    if (!res.ok) return { ok: false, permanent: res.status === 404 };
     await removePending(item.taskId);
     return { ok: true };
   } catch {

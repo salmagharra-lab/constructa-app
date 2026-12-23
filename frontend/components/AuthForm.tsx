@@ -1,61 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { setLocale } from "@/app/actions";
-import { createClient } from "@/lib/supabase/client";
-import { isLocale, localeNames, locales } from "@/lib/i18n";
+import Icon from "@/components/Icon";
+import { authenticate } from "@/app/actions";
+import { localeNames, locales } from "@/lib/i18n";
 
 export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const t = useTranslations("auth");
   const te = useTranslations("errors");
+  const tc = useTranslations("common");
   const locale = useLocale();
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     const form = new FormData(e.currentTarget);
-    const email = String(form.get("email")).trim();
-    const password = String(form.get("password"));
-    const supabase = createClient();
-
     try {
-      if (mode === "login") {
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error || !data.user) {
-          setError(t("loginError"));
-          return;
-        }
-        const { data: profile } = await supabase.from("profiles").select("language").eq("id", data.user.id).single();
-        if (profile && isLocale(profile.language) && profile.language !== locale) await setLocale(profile.language);
-      } else {
-        const language = String(form.get("language"));
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { full_name: String(form.get("full_name")).trim(), role: String(form.get("role")), language },
-          },
-        });
-        if (error) {
-          setError(error.message);
-          return;
-        }
-        if (isLocale(language) && language !== locale) await setLocale(language);
-        if (!data.session) {
-          setInfo(t("checkEmail"));
-          return;
-        }
+      const { error } = await authenticate(mode, form);
+      if (error) {
+        setError(
+          error === "credentials" ? t("loginError") : error === "exists" ? t("emailExists") : error === "shortPassword" ? t("passwordHint") : te("generic"),
+        );
+        return;
       }
-      router.replace("/");
-      router.refresh();
+      // A full page load: replace() + refresh() together sometimes left a blank page.
+      window.location.replace("/");
     } catch {
       setError(te("generic"));
     } finally {
@@ -65,7 +39,15 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <form onSubmit={onSubmit} className="card space-y-4">
-      <h1 className="text-2xl font-bold">{mode === "login" ? t("login") : t("signup")}</h1>
+      <div className="flex items-center gap-4">
+        <span className="grid size-16 shrink-0 place-items-center rounded-xl bg-tint-3 text-accent-strong">
+          <Icon name="construction" className="size-9" />
+        </span>
+        <div>
+          <h2 className="text-2xl font-bold">{mode === "login" ? t("login") : t("signup")}</h2>
+          <p className="text-sm text-muted">{t("formHint")}</p>
+        </div>
+      </div>
       {mode === "signup" && (
         <div>
           <label className="label" htmlFor="full_name">
@@ -89,7 +71,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           name="password"
           type="password"
           required
-          minLength={6}
+          minLength={mode === "signup" ? 8 : undefined}
           dir="ltr"
           className="input"
           autoComplete={mode === "login" ? "current-password" : "new-password"}
@@ -97,19 +79,11 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
         {mode === "signup" && <p className="mt-1 text-xs text-stone-500">{t("passwordHint")}</p>}
       </div>
       {mode === "signup" && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="label" htmlFor="role">
-              {t("role")}
-            </label>
-            <select id="role" name="role" className="input" defaultValue="worker">
-              <option value="worker">{t("roleWorker")}</option>
-              <option value="manager">{t("roleManager")}</option>
-            </select>
-          </div>
+        <>
+          <p className="rounded-xl bg-tint-3 p-3 text-sm font-semibold text-ink">{t("workerOnlyNote")}</p>
           <div>
             <label className="label" htmlFor="language">
-              🌐
+              {tc("language")}
             </label>
             <select id="language" name="language" className="input" defaultValue={locale}>
               {locales.map((l) => (
@@ -119,24 +93,24 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
               ))}
             </select>
           </div>
-        </div>
+        </>
       )}
-      {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {info && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{info}</p>}
+      {error && <p role="alert" className="rounded-xl bg-alert-soft p-3 text-sm font-semibold text-alert-strong">{error}</p>}
       <button
-        className="btn-primary w-full text-lg shadow-md shadow-blue-600/30 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        className="btn-primary min-h-14 w-full text-lg"
         disabled={busy}
         aria-busy={busy}
       >
         {busy && (
           <span
             aria-hidden="true"
-            className="size-5 animate-spin rounded-full border-2 border-white/40 border-t-white"
+            className="size-5 animate-spin rounded-full border-2 border-ink/30 border-t-ink"
           />
         )}
         {mode === "login" ? t("login") : t("signup")}
+        {!busy && <Icon name="arrow_back" className="size-5 ltr:rotate-180" />}
       </button>
-      <Link href={mode === "login" ? "/signup" : "/login"} className="block text-center text-sm text-blue-700 underline">
+      <Link href={mode === "login" ? "/signup" : "/login"} className="flex min-h-11 items-center justify-center text-sm font-semibold text-accent-strong underline">
         {mode === "login" ? t("noAccount") : t("haveAccount")}
       </Link>
     </form>

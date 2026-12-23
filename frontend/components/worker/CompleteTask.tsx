@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import Icon from "@/components/Icon";
 import { getPending, savePending, sendCompletion, type PendingCompletion } from "@/lib/outbox";
 import { useOnline } from "./usePending";
 
@@ -84,7 +85,7 @@ export default function CompleteTask({ taskId, projectId }: { taskId: string; pr
     try {
       if (!item.current) {
         const blob = await compress(photo);
-        item.current = { taskId, projectId, photo: blob, uploadedPath: null, savedAt: Date.now() };
+        item.current = { taskId, projectId, photo: blob, savedAt: Date.now() };
         await savePending(item.current);
         setSaved(true);
       }
@@ -112,28 +113,31 @@ export default function CompleteTask({ taskId, projectId }: { taskId: string; pr
 
       {!preview ? (
         <>
-          <button onClick={openCamera} className="btn-huge btn bg-green-700 text-white hover:bg-green-600">
+          <button onClick={openCamera} className="btn-primary btn-huge">
+            <Icon name="photo_camera" className="size-8" />
             {t("markDone")}
           </button>
-          <p className="text-center text-base font-medium text-stone-800">📷 {t("photoRequired")}</p>
+          <p className="text-center text-base font-medium text-stone-800">{t("photoRequired")}</p>
         </>
       ) : (
-        <div className={`card space-y-4 border-2 ${saved ? "border-amber-600 bg-amber-50" : "border-stone-400"}`}>
+        <div className={`card space-y-4 border-2 ${saved ? "border-amber-600 bg-amber-50" : "border-stone-200"}`}>
           {saved && (
             <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-stone-900">
-              <span className="rounded-full bg-amber-600 px-3 py-1 text-sm font-bold text-white">⏳ {t("pendingSync")}</span>
+              <span className="rounded-full bg-amber-600 px-3 py-1 text-sm font-bold text-white">{t("pendingSync")}</span>
               {t("savedLocally")}
             </p>
           )}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={preview} alt={t("takePhoto")} className="max-h-[50vh] w-full rounded-xl object-contain" />
-          <button onClick={send} disabled={busy} className="btn-huge btn bg-green-700 text-white hover:bg-green-600">
-            {busy ? t("uploading") : saved ? `↻ ${tc("retry")}` : `✓ ${t("confirmSend")}`}
+          <button onClick={send} disabled={busy} className="btn-go btn-huge">
+            <Icon name={saved ? "restart_alt" : "task_alt"} className="size-8" />
+            {busy ? t("uploading") : saved ? tc("retry") : t("confirmSend")}
           </button>
           <button onClick={openCamera} disabled={busy} className="btn-ghost min-h-14 w-full text-lg">
-            📷 {t("retake")}
+            <Icon name="restart_alt" />
+            {t("retake")}
           </button>
-          {!online && <p className="text-center text-base font-medium text-stone-800">📡 {t("offlineKeep")}</p>}
+          {!online && <p className="text-center text-base font-medium text-stone-800">{t("offlineKeep")}</p>}
         </div>
       )}
 
@@ -143,7 +147,10 @@ export default function CompleteTask({ taskId, projectId }: { taskId: string; pr
         </p>
       )}
 
-      <p className="rounded-xl border border-stone-400 bg-stone-100 p-3 text-sm leading-6 text-stone-900">ℹ️ {t("disclaimer")}</p>
+      <p className="flex items-start gap-3 rounded-xl bg-tint-3 p-4 text-sm font-medium leading-6">
+        <Icon name="info" className="size-6 text-accent-strong" />
+        {t("disclaimer")}
+      </p>
     </section>
   );
 }

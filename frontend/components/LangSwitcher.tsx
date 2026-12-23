@@ -12,7 +12,7 @@ export default function LangSwitcher() {
   return (
     <select
       aria-label={t("language")}
-      className="min-h-10 rounded-lg border border-stone-300 bg-white px-2 text-sm"
+      className="min-h-12 rounded-lg border border-stone-400 bg-tint px-2 text-sm font-medium"
       value={locale}
       disabled={pending}
       onChange={(e) => startTransition(() => setLocale(e.target.value))}

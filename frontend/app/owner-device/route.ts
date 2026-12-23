@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { OWNER_DEVICE_COOKIE, SKIP_AUTO_LOGIN_COOKIE } from "@/lib/supabase/env";
+import { OWNER_DEVICE_COOKIE, SKIP_AUTO_LOGIN_COOKIE } from "@/lib/neon/env";
 
 /**
  * Opened once on the owner's computer: /owner-device?key=<OWNER_DEVICE_KEY from .env.local>.
