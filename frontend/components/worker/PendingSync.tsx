@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import Icon from "@/components/Icon";
 import { syncPending } from "@/lib/outbox";
 import { useOnline, usePending } from "./usePending";
 
@@ -44,17 +45,18 @@ export default function PendingSync() {
     >
       {!online && (
         <p className="flex items-center gap-2 text-lg font-bold text-stone-900">
-          <span aria-hidden>📡</span> {t("offlineNow")}
+          <Icon name="wifi_off" className="size-6" /> {t("offlineNow")}
         </p>
       )}
       {items.length > 0 && (
         <>
           <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-stone-900">
-            <span className="rounded-full bg-amber-600 px-3 py-1 text-sm font-bold text-white">⏳ {t("statusPending")}</span>
+            <span className="rounded-full bg-amber-600 px-3 py-1 text-sm font-bold text-white">{t("statusPending")}</span>
             {t("pendingBanner", { count: items.length })}
           </p>
           <button onClick={run} disabled={busy || !online} className="btn-dark w-full">
-            {busy ? t("syncing") : `↻ ${tc("retry")}`}
+            <Icon name="cloud_sync" />
+            {busy ? t("syncing") : tc("retry")}
           </button>
         </>
       )}

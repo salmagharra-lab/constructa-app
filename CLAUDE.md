@@ -62,13 +62,14 @@ Run `npm run lint` and `npm run build` in `frontend/` before every commit. Unit 
 frontend/                       Next.js app (paths below are inside it, except backend/ and neon/)
 backend/src/server.js           Express API: /health, /api/overview (managers only)
 app/worker/                     worker mobile screens (check-in, today's tasks, task + photo)
-app/manager/                    manager screens; projects/[id]/{setup,tasks,attendance}
+app/manager/                    manager screens; projects/[id]/{tasks,tasks/new,workers,attendance,setup,reports}
 app/manager/actions.ts          manager Server Actions (all writes from manager forms)
 app/worker/actions.ts           check-in / check-out
 app/actions.ts                  shared actions (sign in, sign up, language, sign out)
 app/api/tasks/[id]/photo        POST closes a task with its photo; GET shows the photo
 app/api/projects/[id]/version   fingerprint the live dashboard polls every 5 seconds
-components/                     UI components (worker/, manager/)
+components/                     UI components (worker/, manager/); manager pages sit inside manager/ManagerShell.tsx
+lib/board.ts, lib/boardData.ts  task board columns, filters and data (also the Excel export)
 lib/neon/                       auth (cookies + token renewal), Data API client, photos, env
 lib/time.ts                     site-timezone helpers (APP_TIMEZONE, default Asia/Jerusalem)
 lib/locations.ts                location tree helpers

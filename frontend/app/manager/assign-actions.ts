@@ -32,7 +32,7 @@ async function ownProject(f: FormData) {
 }
 
 /** Back to a page of this project with `error` or `note` set. Never to an address from the form. */
-function back(projectId: string, page: "tasks" | "setup", key?: "error" | "note", value?: string): never {
+function back(projectId: string, page: "tasks" | "workers", key?: "error" | "note", value?: string): never {
   revalidatePath("/manager", "layout");
   redirect(`/manager/projects/${projectId}/${page}${key ? `?${key}=${encodeURIComponent(value!)}` : ""}`);
 }
@@ -184,8 +184,8 @@ export async function setMemberTrade(f: FormData) {
     .update({ trade: str(f, "trade").slice(0, 60) || null })
     .eq("project_id", projectId)
     .eq("user_id", str(f, "user_id"));
-  if (error) back(projectId, "setup", "error", "generic");
-  back(projectId, "setup");
+  if (error) back(projectId, "workers", "error", "generic");
+  back(projectId, "workers");
 }
 
 export async function addAbsence(f: FormData) {
@@ -194,16 +194,16 @@ export async function addAbsence(f: FormData) {
   const from_date = str(f, "from_date");
   const to_date = str(f, "to_date");
   if (!UUID.test(user_id) || !DATE.test(from_date) || !DATE.test(to_date) || to_date < from_date) {
-    back(projectId, "setup", "error", "invalid");
+    back(projectId, "workers", "error", "invalid");
   }
   const { error } = await db.from("worker_unavailability").insert({ project_id: projectId, user_id, from_date, to_date });
-  if (error) back(projectId, "setup", "error", "generic");
-  back(projectId, "setup");
+  if (error) back(projectId, "workers", "error", "generic");
+  back(projectId, "workers");
 }
 
 export async function removeAbsence(f: FormData) {
   const { db, projectId } = await ownProject(f);
   const { error } = await db.from("worker_unavailability").delete().eq("project_id", projectId).eq("id", str(f, "id"));
-  if (error) back(projectId, "setup", "error", "generic");
-  back(projectId, "setup");
+  if (error) back(projectId, "workers", "error", "generic");
+  back(projectId, "workers");
 }

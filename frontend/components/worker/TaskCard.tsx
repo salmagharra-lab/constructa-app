@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import Icon from "@/components/Icon";
 import type { LocationKind } from "@/lib/types";
 import { usePending } from "./usePending";
 
@@ -11,65 +12,66 @@ type Props = {
   parts: { kind: LocationKind; name: string }[];
   hasVideo: boolean;
   done: boolean;
+  doneAt: string | null;
+  photo: string | null;
   overdueDate: string | null;
 };
 
-/** One task in the daily list: a big status icon, the structured location and a visual status. */
-export default function TaskCard({ id, title, parts, hasVideo, done, overdueDate }: Props) {
+/** One task in the daily list: coloured edge, status with a word, the place, and one big action. */
+export default function TaskCard({ id, title, parts, hasVideo, done, doneAt, photo, overdueDate }: Props) {
   const t = useTranslations("task");
   const tk = useTranslations("kinds");
   const pending = usePending().some((p) => p.taskId === id) && !done;
 
-  const tone = done
-    ? "border-green-700 bg-green-50"
+  const look = done
+    ? { edge: "bg-go", chip: "bg-go-soft text-go-strong", icon: "check_circle" as const, label: doneAt ? t("completedAt", { time: doneAt }) : t("completed") }
     : pending
-      ? "border-amber-600 bg-amber-50"
+      ? { edge: "bg-amber-600", chip: "bg-amber-100 text-amber-900", icon: "cloud_sync" as const, label: t("pendingSync") }
       : overdueDate
-        ? "border-red-700 bg-white"
-        : "border-stone-400 bg-white";
+        ? { edge: "bg-alert", chip: "bg-alert-soft text-alert-strong", icon: "warning" as const, label: `${t("overdue")} · ${overdueDate}` }
+        : { edge: "bg-accent", chip: "bg-accent-soft text-accent-strong", icon: "schedule" as const, label: t("statusOpen") };
 
   return (
-    <Link href={`/worker/tasks/${id}`} className={`flex min-h-24 items-center gap-4 rounded-2xl border-2 p-4 shadow-sm active:scale-[0.99] ${tone}`}>
-      <span
-        aria-hidden
-        className={`grid size-14 shrink-0 place-items-center rounded-full text-3xl font-bold ${
-          done ? "bg-green-700 text-white" : pending ? "bg-amber-600 text-white" : "border-4 border-stone-500 text-stone-500"
-        }`}
-      >
-        {done ? "✓" : pending ? "⏳" : ""}
+    <Link href={`/worker/tasks/${id}`} className="relative block space-y-3 overflow-hidden rounded-xl bg-white p-4 ps-6 shadow-md active:scale-[0.99]">
+      <span aria-hidden className={`absolute inset-y-0 start-0 w-1.5 ${look.edge}`} />
+      <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${look.chip}`}>
+        <Icon name={look.icon} className="size-4" />
+        {look.label}
       </span>
-      <span className="min-w-0 flex-1 space-y-1.5">
-        <span className={`block text-xl font-bold leading-snug ${done ? "text-green-900" : "text-stone-900"}`}>{title}</span>
-        {parts.length > 0 && (
-          <span className="flex flex-wrap items-center gap-1.5" aria-label={t("location")}>
-            <span aria-hidden>📍</span>
-            {parts.map((p, i) => (
-              <span key={i} className="rounded-lg bg-stone-200 px-2 py-0.5 text-sm font-semibold text-stone-900">
-                {tk(p.kind)} {p.name}
+      <span className="block text-xl font-bold leading-snug">
+        <bdi>{title}</bdi>
+      </span>
+      {parts.length > 0 && (
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-tint px-3 py-2 text-sm font-semibold text-navy-soft">
+          <span className="sr-only">{t("location")}:</span>
+          <Icon name="location_on" className="size-4 text-accent-strong" />
+          {parts.map((p, i) => (
+            <span key={i} className="flex items-center gap-2">
+              {i > 0 && <Icon name="chevron_right" className="size-4 text-stone-400 rtl:rotate-180" />}
+              <span>
+                {tk(p.kind)} <bdi>{p.name}</bdi>
               </span>
-            ))}
-          </span>
-        )}
-        <span className="flex flex-wrap items-center gap-1.5">
-          <span
-            className={`rounded-full px-2.5 py-0.5 text-sm font-bold ${
-              done
-                ? "bg-green-700 text-white"
-                : pending
-                  ? "bg-amber-600 text-white"
-                  : overdueDate
-                    ? "bg-red-700 text-white"
-                    : "bg-blue-700 text-white"
-            }`}
-          >
-            {done ? t("completed") : pending ? `⏳ ${t("pendingSync")}` : overdueDate ? `${t("overdue")} · ${overdueDate}` : t("statusOpen")}
-          </span>
-          {hasVideo && <span className="rounded-full bg-stone-200 px-2.5 py-0.5 text-sm font-semibold text-stone-900">▶ {t("video")}</span>}
+            </span>
+          ))}
         </span>
-      </span>
-      <span aria-hidden className="text-3xl text-stone-500 rtl:rotate-180">
-        ›
-      </span>
+      )}
+      {hasVideo && !done && (
+        <span className="flex items-center gap-2 rounded-md bg-tint-3 px-3 py-2 text-sm font-semibold">
+          <Icon name="smart_display" className="text-accent-strong" />
+          {t("video")}
+        </span>
+      )}
+      {done && photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={photo} alt="" loading="lazy" className="h-28 w-full rounded-lg object-cover" />
+      ) : (
+        !done && (
+          <span className="btn-primary min-h-14 w-full text-lg">
+            {t("openAndReport")}
+            <Icon name="arrow_back" className="size-5 ltr:rotate-180" />
+          </span>
+        )
+      )}
     </Link>
   );
 }

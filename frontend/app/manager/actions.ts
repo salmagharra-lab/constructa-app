@@ -200,7 +200,7 @@ export async function createTask(f: FormData) {
     instructions: optional(f, "instructions"),
   });
   if (error) fail(back, "generic");
-  done(withParam(back, "date", due_date));
+  done(`/manager/projects/${project_id}/tasks`);
 }
 
 export async function deleteTask(f: FormData) {

@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { decideSuggestion, generateSuggestions } from "@/app/manager/assign-actions";
+import Icon from "@/components/Icon";
 import type { SuggestionFacts } from "@/lib/assign";
 
 export type PendingSuggestion = {
@@ -36,13 +37,13 @@ export default async function AssignmentSuggestions({
   return (
     <section aria-labelledby="assign-title" className="card space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 id="assign-title" className="text-lg font-bold">
-          <span aria-hidden>🤝 </span>
+        <h2 id="assign-title" className="flex items-center gap-2 text-lg font-semibold">
+          <Icon name="handshake" className="size-[22px] text-accent" />
           {t("title")}
         </h2>
         <form action={generateSuggestions} className="ms-auto">
           <input type="hidden" name="project_id" value={projectId} />
-          <button className="btn-primary">{t("suggest")}</button>
+          <button className="btn-dark">{t("suggest")}</button>
         </form>
       </div>
       <p className="text-sm text-stone-700">{t("hint")}</p>

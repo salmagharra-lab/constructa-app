@@ -21,7 +21,7 @@ export default function TaskVideo({ url, label }: { url: string; label: string }
   }
   return (
     <a href={url} target="_blank" rel="noopener noreferrer" className="btn-dark w-full">
-      ▶ {label}
+      {label}
     </a>
   );
 }
