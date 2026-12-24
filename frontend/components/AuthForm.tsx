@@ -3,15 +3,19 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import Icon from "@/components/Icon";
 import { authenticate } from "@/app/actions";
 import { localeNames, locales } from "@/lib/i18n";
+import { AuthHeading, FormError, SubmitButton, linkClass, useAuthError } from "./AuthParts";
+import VerifyForm from "./VerifyForm";
 
 export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const t = useTranslations("auth");
   const te = useTranslations("errors");
   const tc = useTranslations("common");
   const locale = useLocale();
+  const errorText = useAuthError();
+  // What was typed, while waiting for the code that was sent to the email.
+  const [account, setAccount] = useState<FormData | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,10 +26,13 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
     const form = new FormData(e.currentTarget);
     try {
       const { error } = await authenticate(mode, form);
+      if (error === "verify") {
+        form.delete("password");
+        setAccount(form);
+        return;
+      }
       if (error) {
-        setError(
-          error === "credentials" ? t("loginError") : error === "exists" ? t("emailExists") : error === "shortPassword" ? t("passwordHint") : te("generic"),
-        );
+        setError(errorText(error));
         return;
       }
       // A full page load: replace() + refresh() together sometimes left a blank page.
@@ -37,17 +44,11 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
     }
   }
 
+  if (account) return <VerifyForm account={account} signup={mode === "signup"} onBack={() => setAccount(null)} />;
+
   return (
     <form onSubmit={onSubmit} className="card space-y-4">
-      <div className="flex items-center gap-4">
-        <span className="grid size-16 shrink-0 place-items-center rounded-xl bg-tint-3 text-accent-strong">
-          <Icon name="construction" className="size-9" />
-        </span>
-        <div>
-          <h2 className="text-2xl font-bold">{mode === "login" ? t("login") : t("signup")}</h2>
-          <p className="text-sm text-muted">{t("formHint")}</p>
-        </div>
-      </div>
+      <AuthHeading icon="construction" title={mode === "login" ? t("login") : t("signup")} hint={t("formHint")} />
       {mode === "signup" && (
         <div>
           <label className="label" htmlFor="full_name">
@@ -95,22 +96,14 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </div>
         </>
       )}
-      {error && <p role="alert" className="rounded-xl bg-alert-soft p-3 text-sm font-semibold text-alert-strong">{error}</p>}
-      <button
-        className="btn-primary min-h-14 w-full text-lg"
-        disabled={busy}
-        aria-busy={busy}
-      >
-        {busy && (
-          <span
-            aria-hidden="true"
-            className="size-5 animate-spin rounded-full border-2 border-ink/30 border-t-ink"
-          />
-        )}
-        {mode === "login" ? t("login") : t("signup")}
-        {!busy && <Icon name="arrow_back" className="size-5 ltr:rotate-180" />}
-      </button>
-      <Link href={mode === "login" ? "/signup" : "/login"} className="flex min-h-11 items-center justify-center text-sm font-semibold text-accent-strong underline">
+      <FormError text={error} />
+      <SubmitButton busy={busy}>{mode === "login" ? t("login") : t("signup")}</SubmitButton>
+      {mode === "login" && (
+        <Link href="/forgot-password" className={linkClass}>
+          {t("forgot")}
+        </Link>
+      )}
+      <Link href={mode === "login" ? "/signup" : "/login"} className={linkClass}>
         {mode === "login" ? t("noAccount") : t("haveAccount")}
       </Link>
     </form>

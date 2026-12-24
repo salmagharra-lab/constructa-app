@@ -46,6 +46,10 @@ Run `npm run lint` and `npm run build` in `frontend/` before every commit. Unit 
 - Roles: every sign-up is a `worker` (`neon/migrations/0006`). To make a manager, run in the Neon SQL Editor:
   `update public.profiles set role = 'manager' where lower(email) = lower('person@example.com');`
   API routes and actions check the role with `apiSession` (`lib/apiAuth.ts`); pages with `requireRole`.
+- Email confirmation and password reset use 6-digit codes that Neon Auth emails (`lib/neon/auth.ts`,
+  `app/forgot-password`). Neon Auth settings per branch: `require_email_verification`, verification method `otp`,
+  send on sign-up on, send on sign-in off (the app sends that code), `revoke_sessions_on_password_reset` on.
+  Turn them on only after this code is deployed there: older code can't ask for the code.
 - The public address of each site must be a trusted domain in Neon Auth, on the matching Neon branch.
 - Hosting: Railway project with two environments, `production` (branch `main`) and `dev` (branch
   `dev`), each with two services: `frontend` (root `/frontend`) and `backend` (root `/backend`).
@@ -68,7 +72,7 @@ app/worker/                     worker mobile screens (check-in, today's tasks, 
 app/manager/                    manager screens; projects/[id]/{tasks,tasks/new,workers,attendance,setup,reports}
 app/manager/actions.ts          manager Server Actions (all writes from manager forms)
 app/worker/actions.ts           check-in / check-out
-app/actions.ts                  shared actions (sign in, sign up, language, sign out)
+app/actions.ts                  shared actions (sign in, sign up, email code, password reset, language, sign out)
 app/api/tasks/[id]/photo        POST closes a task with its photo; GET shows the photo
 app/api/projects/[id]/version   fingerprint the live dashboard polls every 5 seconds
 components/                     UI components (worker/, manager/); manager pages sit inside manager/ManagerShell.tsx
