@@ -1,14 +1,14 @@
 import { getTranslations } from "next-intl/server";
 import { csvCell, columnOf, isLate, shortId } from "@/lib/board";
 import { loadBoard } from "@/lib/boardData";
-import { getUserDb } from "@/lib/neon/server";
+import { apiSession } from "@/lib/apiAuth";
 import { formatDateTime, localDateString } from "@/lib/time";
 
 /** All tasks of the project as CSV, which Excel opens. Only the project's manager gets it. */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const session = await getUserDb();
-  if (!session) return Response.json({ error: "not_authenticated" }, { status: 401 });
+  const session = await apiSession("manager");
+  if (!session.ok) return Response.json({ error: session.error }, { status: session.status });
   const { data: project } = await session.db.from("projects").select("id").eq("id", id).eq("owner_id", session.userId).maybeSingle();
   if (!project) return Response.json({ error: "not_owner" }, { status: 403 });
 

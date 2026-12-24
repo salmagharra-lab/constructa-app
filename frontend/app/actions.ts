@@ -51,11 +51,11 @@ export async function authenticate(mode: "login" | "signup", form: FormData): Pr
       return { error: "generic" };
     }
 
-    // Creates the profile on the first sign-in; afterwards returns it unchanged (the role can't be changed).
+    // Creates the profile (always a worker) on the first sign-in; afterwards returns it unchanged.
     const { data, error } = await dbFor(result.auth.token).rpc(
       "ensure_profile",
       mode === "signup"
-        ? { p_full_name: fullName, p_role: String(form.get("role")), p_language: String(form.get("language")) }
+        ? { p_full_name: fullName, p_language: String(form.get("language")) }
         : {},
     );
     const profile = (Array.isArray(data) ? data[0] : data) as Profile | null;

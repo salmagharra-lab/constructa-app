@@ -1,13 +1,13 @@
 "use server";
 
-import { getUserDb } from "@/lib/neon/server";
+import { apiSession } from "@/lib/apiAuth";
 import { parseRpcError } from "@/lib/rpcErrors";
 
 export type ShiftResult = { error: null } | { error: string; detail?: string };
 
 async function call(fn: "check_in" | "check_out", args: Record<string, unknown>): Promise<ShiftResult> {
-  const session = await getUserDb();
-  if (!session) return { error: "not_authenticated" };
+  const session = await apiSession("worker");
+  if (!session.ok) return { error: session.error };
   const { error } = await session.db.rpc(fn, args);
   if (!error) return { error: null };
   const { code, detail } = parseRpcError(error.message);

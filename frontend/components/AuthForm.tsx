@@ -79,23 +79,9 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
         {mode === "signup" && <p className="mt-1 text-xs text-stone-500">{t("passwordHint")}</p>}
       </div>
       {mode === "signup" && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <fieldset className="sm:col-span-2">
-            <legend className="label">{t("role")}</legend>
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-tint-3 p-1">
-              {(["worker", "manager"] as const).map((r) => (
-                <label
-                  key={r}
-                  className="flex min-h-16 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-center text-sm font-semibold text-muted has-checked:bg-white has-checked:text-ink has-checked:shadow-sm has-focus-visible:ring-3 has-focus-visible:ring-[#1d4ed8]"
-                >
-                  <input type="radio" name="role" value={r} defaultChecked={r === "worker"} className="sr-only" />
-                  <Icon name={r === "worker" ? "engineering" : "domain"} className="size-6 text-accent-strong" />
-                  {t(r === "worker" ? "roleWorker" : "roleManager")}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div className="sm:col-span-2">
+        <>
+          <p className="rounded-xl bg-tint-3 p-3 text-sm font-semibold text-ink">{t("workerOnlyNote")}</p>
+          <div>
             <label className="label" htmlFor="language">
               {tc("language")}
             </label>
@@ -107,7 +93,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
               ))}
             </select>
           </div>
-        </div>
+        </>
       )}
       {error && <p role="alert" className="rounded-xl bg-alert-soft p-3 text-sm font-semibold text-alert-strong">{error}</p>}
       <button

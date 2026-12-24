@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getUserDb } from "@/lib/neon/server";
+import { requireRole } from "@/lib/auth";
 import { parseRpcError } from "@/lib/rpcErrors";
 import { fromLocalInput } from "@/lib/time";
 import { LOCATION_KINDS, type LocationKind } from "@/lib/types";
@@ -34,10 +34,9 @@ function done(path: string): never {
   redirect(url.pathname + url.search);
 }
 
-async function signedIn() {
-  const session = await getUserDb();
-  if (!session) redirect("/login");
-  return session;
+/** A Server Action can be called by anyone, so each one checks the role; RLS then limits the rows. */
+async function asManager() {
+  return requireRole("manager");
 }
 
 function readProjectFields(f: FormData) {
@@ -54,7 +53,7 @@ function readProjectFields(f: FormData) {
 // --- Projects ---------------------------------------------------------------
 
 export async function createProject(f: FormData) {
-  const { db, userId } = await signedIn();
+  const { db, userId } = await asManager();
   const fields = readProjectFields(f);
   if (!fields) fail("/manager", "invalid");
   const { data, error } = await db
@@ -67,7 +66,7 @@ export async function createProject(f: FormData) {
 }
 
 export async function updateProject(f: FormData) {
-  const { db } = await signedIn();
+  const { db } = await asManager();
   const id = str(f, "project_id");
   const back = returnTo(f, `/manager/projects/${id}/setup`);
   const fields = readProjectFields(f);
@@ -80,7 +79,7 @@ export async function updateProject(f: FormData) {
 // --- Locations --------------------------------------------------------------
 
 export async function addLocation(f: FormData) {
-  const { db } = await signedIn();
+  const { db } = await asManager();
   const project_id = str(f, "project_id");
   const back = returnTo(f, `/manager/projects/${project_id}/setup`);
   const kind = str(f, "kind") as LocationKind;
@@ -94,7 +93,7 @@ export async function addLocation(f: FormData) {
 }
 
 export async function deleteLocation(f: FormData) {
-  const { db } = await signedIn();
+  const { db } = await asManager();
   const back = returnTo(f, "/manager");
   const { error } = await db.from("locations").delete().eq("id", str(f, "id"));
   if (error) fail(back, "generic");
@@ -104,7 +103,7 @@ export async function deleteLocation(f: FormData) {
 // --- Teams & members --------------------------------------------------------
 
 export async function addTeam(f: FormData) {
-  const { db } = await signedIn();
+  const { db } = await asManager();
   const project_id = str(f, "project_id");
   const back = returnTo(f, `/manager/projects/${project_id}/setup`);
   const name = str(f, "name");
@@ -115,7 +114,7 @@ export async function addTeam(f: FormData) {
 }
 
 export async function deleteTeam(f: FormData) {
-  const { db } = await signedIn();
+  const { db } = await asManager();
   const back = returnTo(f, "/manager");
   const { error } = await db.from("teams").delete().eq("id", str(f, "id"));
   if (error) fail(back, "generic");
@@ -123,7 +122,7 @@ export async function deleteTeam(f: FormData) {
 }
 
 export async function addMember(f: FormData) {
-  const { db } = await signedIn();
+  const { db } = await asManager();
   const project_id = str(f, "project_id");
   const back = returnTo(f, `/manager/projects/${project_id}/setup`);
   const email = str(f, "email");
@@ -138,7 +137,7 @@ export async function addMember(f: FormData) {
 }
 
 export async function setMemberTeam(f: FormData) {
-  const { db } = await signedIn();
+  const { db } = await asManager();
   const project_id = str(f, "project_id");
   const back = returnTo(f, `/manager/projects/${project_id}/setup`);
   const { error } = await db
@@ -151,7 +150,7 @@ export async function setMemberTeam(f: FormData) {
 }
 
 export async function removeMember(f: FormData) {
-  const { db } = await signedIn();
+  const { db } = await asManager();
   const project_id = str(f, "project_id");
   const back = returnTo(f, `/manager/projects/${project_id}/setup`);
   const { error } = await db
@@ -166,7 +165,7 @@ export async function removeMember(f: FormData) {
 // --- Tasks ------------------------------------------------------------------
 
 export async function createTask(f: FormData) {
-  const { db } = await signedIn();
+  const { db } = await asManager();
   const project_id = str(f, "project_id");
   const back = returnTo(f, `/manager/projects/${project_id}/tasks`);
   const title = str(f, "title");
@@ -204,7 +203,7 @@ export async function createTask(f: FormData) {
 }
 
 export async function deleteTask(f: FormData) {
-  const { db } = await signedIn();
+  const { db } = await asManager();
   const back = returnTo(f, "/manager");
   const { error } = await db.from("tasks").delete().eq("id", str(f, "id"));
   if (error) fail(back, "generic");
@@ -214,7 +213,7 @@ export async function deleteTask(f: FormData) {
 // --- Attendance corrections (manager only) -----------------------------------
 
 export async function saveAttendance(f: FormData) {
-  const { db, userId } = await signedIn();
+  const { db, userId } = await asManager();
   const back = returnTo(f, "/manager");
   const check_in_at = fromLocalInput(str(f, "check_in_at"));
   const check_out_at = fromLocalInput(str(f, "check_out_at"));
@@ -234,7 +233,7 @@ export async function saveAttendance(f: FormData) {
 }
 
 export async function addShift(f: FormData) {
-  const { db, userId } = await signedIn();
+  const { db, userId } = await asManager();
   const project_id = str(f, "project_id");
   const back = returnTo(f, `/manager/projects/${project_id}/attendance`);
   const check_in_at = fromLocalInput(str(f, "check_in_at"));
