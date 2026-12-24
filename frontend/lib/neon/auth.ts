@@ -89,19 +89,52 @@ export async function renew(session: string, origin: string): Promise<AuthSessio
 async function start(path: string, body: unknown, origin: string): Promise<AuthResult> {
   const res = await call(path, origin, { body });
   if (!res.ok) {
-    const err = (await res.json().catch(() => null)) as { code?: string } | null;
-    return { ok: false, code: err?.code ?? `HTTP_${res.status}` };
+    return { ok: false, code: await errorCode(res) };
   }
   const session = mergeCookies("", res);
   const auth = session ? await renew(session, origin) : "invalid";
   return auth === "invalid" ? { ok: false, code: "NO_SESSION" } : { ok: true, auth };
 }
 
+async function errorCode(res: Response): Promise<string> {
+  const err = (await res.json().catch(() => null)) as { code?: string } | null;
+  return err?.code ?? `HTTP_${res.status}`;
+}
+
+/** A request that doesn't sign in. Returns the error code, or null when it was accepted. */
+async function send(path: string, body: unknown, origin: string): Promise<string | null> {
+  const res = await call(path, origin, { body });
+  return res.ok ? null : errorCode(res);
+}
+
 export const signInWithPassword = (email: string, password: string, origin: string) =>
   start("sign-in/email", { email, password }, origin);
 
-export const signUpWithPassword = (email: string, password: string, name: string, origin: string) =>
-  start("sign-up/email", { email, password, name }, origin);
+/**
+ * When the email must be confirmed, sign-up gives no session, and answers the same if the email is
+ * already taken. So sign in with the same password: a new account answers EMAIL_NOT_VERIFIED, and it
+ * refuses when the account was opened by someone with another password. Without this check, a person
+ * confirming their email could activate an account whose password a stranger chose.
+ */
+export async function signUpWithPassword(email: string, password: string, name: string, origin: string): Promise<AuthResult> {
+  const result = await start("sign-up/email", { email, password, name }, origin);
+  if (result.ok || result.code !== "NO_SESSION") return result;
+  const signIn = await signInWithPassword(email, password, origin);
+  return !signIn.ok && signIn.code === "INVALID_EMAIL_OR_PASSWORD" ? { ok: false, code: "USER_ALREADY_EXISTS" } : signIn;
+}
+
+/** Confirms the email with the code sent to it, and signs in. */
+export const verifyEmail = (email: string, otp: string, origin: string) =>
+  start("email-otp/verify-email", { email, otp }, origin);
+
+export const sendVerifyCode = (email: string, origin: string) =>
+  send("email-otp/send-verification-otp", { email, type: "email-verification" }, origin);
+
+export const sendResetCode = (email: string, origin: string) =>
+  send("email-otp/request-password-reset", { email }, origin);
+
+export const resetPassword = (email: string, otp: string, password: string, origin: string) =>
+  send("email-otp/reset-password", { email, otp, password }, origin);
 
 export async function endSession(session: string, origin: string): Promise<void> {
   await call("sign-out", origin, { body: {}, cookie: session });
