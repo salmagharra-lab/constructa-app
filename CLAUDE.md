@@ -7,7 +7,7 @@ Guidance for Claude Code when working in this repository.
 CONSTRUCTA is an MVP for construction sites: geofenced attendance (check-in/out), daily tasks by
 building / floor / unit / room, training videos, and closing a task with a mandatory photo (no
 manager approval). Managers get a live dashboard (who is on site, hours, progress per area, photo
-gallery) and can correct attendance.
+gallery) and can correct attendance. Requirements and scope: `docs/PRD.md`.
 
 Stack: Next.js 15 (App Router, TypeScript), Tailwind CSS 4, next-intl, Neon (Postgres + RLS through
 the Data API, Neon Auth, Object Storage). UI languages: Hebrew, Arabic (RTL) and Thai (LTR).
@@ -114,17 +114,35 @@ lib/assign.ts                   who may take a task and who has the lightest loa
   Server Components, Server Actions and routes use `getUserDb()` from `lib/neon/server.ts`, which acts
   as the signed-in user. Next 15: `params` and `searchParams` are Promises.
 
+## Feature workflow
+
+Follow these steps in order for every new feature:
+
+1. **New branch.** Create a new branch from an up-to-date `dev` (`feature/<name>`). Never build a feature directly
+   on `dev` or `main`.
+2. **Regression and end-to-end tests.** After building the feature:
+   - Regression: `npm run lint`, `npm run build` and `npm test` in `frontend/`. Add a unit test for new logic.
+   - End-to-end: run the app against the Neon `dev` branch (never `production`) and go through the affected flow in a
+     browser, as manager and as worker. The main flow: create a task, check in, close the task with a photo, see
+     it on the dashboard, check out. There is no automated browser suite yet, so write in the PR what was checked.
+3. **Security review.** Run the built-in `/security-review` skill on the branch. Fix high and medium findings, or
+   bring them to the user before going on.
+4. **Pull Request.** Only after steps 1-3 passed, ask the user, then push and open a Pull Request into `dev`.
+   List the test and security review results in it.
+
+After the feature was checked on the dev site, it goes live with a Pull Request from `dev` to `main`.
+
 ## Git workflow
 
 - Shared repository: https://github.com/salmagharra-lab/constructa-app (remote `origin`).
   The user's GitHub account is `diakamal`.
-- Branches: `main` (main / stable) and `dev` (development). Work on `dev` or a feature branch from it;
-  merge into `main` only when lint and build pass.
+- Branches: `main` (main / stable) and `dev` (development). Work on a feature branch from
+  `dev` (see Feature workflow); merge into `main` only when lint, build and tests pass.
 - Before every push or Pull Request, verify the target is the shared repository: `git remote -v`
   must show `origin` → `https://github.com/salmagharra-lab/constructa-app.git`, and `gh` commands
   must target `--repo salmagharra-lab/constructa-app`. If it doesn't match, stop and ask the user.
-- Open every Pull Request from `dev` to `main` in the shared repository, unless the user asks
-  for something else.
+- Open feature Pull Requests into `dev`, and release Pull Requests from `dev` to `main`, in the shared
+  repository, unless the user asks for something else.
 - Never merge a Pull Request (or merge into `main`) without the user's explicit approval.
 - Don't push, force-push, or change repository settings or remotes without asking the user first.
 - Keep commits focused; don't refactor or delete existing code that isn't part of the task.
