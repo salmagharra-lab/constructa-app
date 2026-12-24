@@ -7,7 +7,7 @@ Guidance for Claude Code when working in this repository.
 CONSTRUCTA is an MVP for construction sites: geofenced attendance (check-in/out), daily tasks by
 building / floor / unit / room, training videos, and closing a task with a mandatory photo (no
 manager approval). Managers get a live dashboard (who is on site, hours, progress per area, photo
-gallery) and can correct attendance.
+gallery) and can correct attendance. Requirements and scope: `docs/PRD.md`.
 
 Stack: Next.js 15 (App Router, TypeScript), Tailwind CSS 4, next-intl, Neon (Postgres + RLS through
 the Data API, Neon Auth, Object Storage). UI languages: Hebrew, Arabic (RTL) and Thai (LTR).
@@ -46,6 +46,10 @@ Run `npm run lint` and `npm run build` in `frontend/` before every commit. Unit 
 - Roles: every sign-up is a `worker` (`neon/migrations/0006`). To make a manager, run in the Neon SQL Editor:
   `update public.profiles set role = 'manager' where lower(email) = lower('person@example.com');`
   API routes and actions check the role with `apiSession` (`lib/apiAuth.ts`); pages with `requireRole`.
+- Email confirmation and password reset use 6-digit codes that Neon Auth emails (`lib/neon/auth.ts`,
+  `app/forgot-password`). Neon Auth settings per branch: `require_email_verification`, verification method `otp`,
+  send on sign-up on, send on sign-in off (the app sends that code), `revoke_sessions_on_password_reset` on.
+  Turn them on only after this code is deployed there: older code can't ask for the code.
 - The public address of each site must be a trusted domain in Neon Auth, on the matching Neon branch.
 - Hosting: Railway project with two environments, `production` (branch `main`) and `dev` (branch
   `dev`), each with two services: `frontend` (root `/frontend`) and `backend` (root `/backend`).
@@ -68,7 +72,7 @@ app/worker/                     worker mobile screens (check-in, today's tasks, 
 app/manager/                    manager screens; projects/[id]/{tasks,tasks/new,workers,attendance,setup,reports}
 app/manager/actions.ts          manager Server Actions (all writes from manager forms)
 app/worker/actions.ts           check-in / check-out
-app/actions.ts                  shared actions (sign in, sign up, language, sign out)
+app/actions.ts                  shared actions (sign in, sign up, email code, password reset, language, sign out)
 app/api/tasks/[id]/photo        POST closes a task with its photo; GET shows the photo
 app/api/projects/[id]/version   fingerprint the live dashboard polls every 5 seconds
 components/                     UI components (worker/, manager/); manager pages sit inside manager/ManagerShell.tsx
@@ -114,17 +118,35 @@ lib/assign.ts                   who may take a task and who has the lightest loa
   Server Components, Server Actions and routes use `getUserDb()` from `lib/neon/server.ts`, which acts
   as the signed-in user. Next 15: `params` and `searchParams` are Promises.
 
+## Feature workflow
+
+Follow these steps in order for every new feature:
+
+1. **New branch.** Create a new branch from an up-to-date `dev` (`feature/<name>`). Never build a feature directly
+   on `dev` or `main`.
+2. **Regression and end-to-end tests.** After building the feature:
+   - Regression: `npm run lint`, `npm run build` and `npm test` in `frontend/`. Add a unit test for new logic.
+   - End-to-end: run the app against the Neon `dev` branch (never `production`) and go through the affected flow in a
+     browser, as manager and as worker. The main flow: create a task, check in, close the task with a photo, see
+     it on the dashboard, check out. There is no automated browser suite yet, so write in the PR what was checked.
+3. **Security review.** Run the built-in `/security-review` skill on the branch. Fix high and medium findings, or
+   bring them to the user before going on.
+4. **Pull Request.** Only after steps 1-3 passed, ask the user, then push and open a Pull Request into `dev`.
+   List the test and security review results in it.
+
+After the feature was checked on the dev site, it goes live with a Pull Request from `dev` to `main`.
+
 ## Git workflow
 
 - Shared repository: https://github.com/salmagharra-lab/constructa-app (remote `origin`).
   The user's GitHub account is `diakamal`.
-- Branches: `main` (main / stable) and `dev` (development). Work on `dev` or a feature branch from it;
-  merge into `main` only when lint and build pass.
+- Branches: `main` (main / stable) and `dev` (development). Work on a feature branch from
+  `dev` (see Feature workflow); merge into `main` only when lint, build and tests pass.
 - Before every push or Pull Request, verify the target is the shared repository: `git remote -v`
   must show `origin` → `https://github.com/salmagharra-lab/constructa-app.git`, and `gh` commands
   must target `--repo salmagharra-lab/constructa-app`. If it doesn't match, stop and ask the user.
-- Open every Pull Request from `dev` to `main` in the shared repository, unless the user asks
-  for something else.
+- Open feature Pull Requests into `dev`, and release Pull Requests from `dev` to `main`, in the shared
+  repository, unless the user asks for something else.
 - Never merge a Pull Request (or merge into `main`) without the user's explicit approval.
 - Don't push, force-push, or change repository settings or remotes without asking the user first.
 - Keep commits focused; don't refactor or delete existing code that isn't part of the task.

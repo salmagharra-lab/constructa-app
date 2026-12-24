@@ -12,7 +12,7 @@ import {
 import { OWNER_DEVICE_COOKIE, SKIP_AUTO_LOGIN_COOKIE, isNeonConfigured } from "@/lib/neon/env";
 
 // /api/neon/health is public (uptime checks); the rest of /api/* needs a session (401 otherwise).
-const PUBLIC_PATHS = ["/login", "/signup", "/accessibility", "/owner-device", "/api/neon/health"];
+const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/accessibility", "/owner-device", "/api/neon/health"];
 
 // Owner auto-login (optional, set in .env.local; these are server-only, never NEXT_PUBLIC_).
 // It works only in a browser that holds the owner device cookie, which /owner-device sets after
