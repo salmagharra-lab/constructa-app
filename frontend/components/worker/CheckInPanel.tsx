@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
@@ -7,10 +8,13 @@ import Icon from "@/components/Icon";
 import type { IconName } from "@/components/iconPaths";
 import { checkIn as sendCheckIn, checkOut as sendCheckOut } from "@/app/worker/actions";
 import { distanceMeters } from "@/lib/geo";
+import { acceptLocationNotice, hasAcceptedLocationNotice } from "@/lib/privacy";
 import { formatTime, hoursBetween } from "@/lib/time";
+import LocationNotice from "./LocationNotice";
 import { useOnline, usePending } from "./usePending";
 
 type Props = {
+  userId: string;
   projectId: string;
   address: string | null;
   site: { lat: number; lng: number; radiusM: number };
@@ -32,8 +36,9 @@ function getPosition(): Promise<GeolocationPosition> {
   });
 }
 
-export default function CheckInPanel({ projectId, address, site, openShift, otherProjectName }: Props) {
+export default function CheckInPanel({ userId, projectId, address, site, openShift, otherProjectName }: Props) {
   const t = useTranslations("worker");
+  const tp = useTranslations("privacy");
   const locale = useLocale();
   const router = useRouter();
   const online = useOnline();
@@ -42,6 +47,9 @@ export default function CheckInPanel({ projectId, address, site, openShift, othe
   const [error, setError] = useState<string | null>(null);
   const [zone, setZone] = useState<Zone>({ state: "unknown" });
   const [now, setNow] = useState(() => Date.now());
+  // The GPS action waiting for the worker's answer to the location notice.
+  const [asking, setAsking] = useState<null | "checkIn" | "measure">(null);
+  const [declined, setDeclined] = useState(false);
 
   useEffect(() => {
     if (!openShift) return;
@@ -61,19 +69,6 @@ export default function CheckInPanel({ projectId, address, site, openShift, othe
       setError((e as GeolocationPositionError)?.code === 1 ? t("locationDenied") : t("locationUnavailable"));
     }
   }, [site, t]);
-
-  // If location access was already granted, show the radius status without an extra tap.
-  useEffect(() => {
-    if (openShift) return;
-    let alive = true;
-    navigator.permissions
-      ?.query({ name: "geolocation" })
-      .then((p) => alive && p.state === "granted" && void measure())
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [openShift, measure]);
 
   function explain(code: string, detail?: string) {
     switch (code) {
@@ -114,6 +109,26 @@ export default function CheckInPanel({ projectId, address, site, openShift, othe
     } finally {
       setBusy(null);
     }
+  }
+
+  // The only way to the GPS: no position is requested before the notice was accepted.
+  function withLocation(action: "checkIn" | "measure") {
+    setDeclined(false);
+    if (!hasAcceptedLocationNotice(userId)) return setAsking(action);
+    void (action === "checkIn" ? checkIn() : measure());
+  }
+
+  function acceptNotice() {
+    const action = asking;
+    setAsking(null);
+    acceptLocationNotice(userId);
+    void (action === "checkIn" ? checkIn() : measure());
+  }
+
+  function declineNotice() {
+    setAsking(null);
+    setError(null);
+    setDeclined(true);
   }
 
   async function checkOut() {
@@ -180,13 +195,13 @@ export default function CheckInPanel({ projectId, address, site, openShift, othe
         </button>
       ) : (
         <>
-          <button onClick={checkIn} disabled={busy !== null} className="btn-primary btn-huge">
+          <button onClick={() => withLocation("checkIn")} disabled={busy !== null} className="btn-primary btn-huge">
             <Icon name="location_on" className="size-8" />
             {busy === "locating" ? t("gettingLocation") : busy === "sending" ? "…" : t("checkIn")}
           </button>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-base text-stone-700">{t("siteRadius", { m: site.radiusM })}</p>
-            <button onClick={measure} disabled={busy !== null || zone.state === "measuring"} className="btn-ghost min-h-12">
+            <button onClick={() => withLocation("measure")} disabled={busy !== null || zone.state === "measuring"} className="btn-ghost min-h-12">
               {t("checkLocation")}
             </button>
           </div>
@@ -198,6 +213,18 @@ export default function CheckInPanel({ projectId, address, site, openShift, othe
           {error}
         </p>
       )}
+
+      {declined && !onSite && (
+        <p role="status" className="rounded-xl border-2 border-amber-600 bg-amber-50 p-3 text-base font-semibold text-amber-950">
+          {tp("declined")}
+        </p>
+      )}
+
+      <Link href="/privacy" className="flex min-h-12 items-center justify-center text-sm font-semibold text-muted underline underline-offset-4">
+        {tp("link")}
+      </Link>
+
+      {asking && <LocationNotice onAccept={acceptNotice} onDecline={declineNotice} />}
     </section>
   );
 }

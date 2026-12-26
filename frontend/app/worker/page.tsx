@@ -113,6 +113,7 @@ export default async function WorkerHome({ searchParams }: { searchParams: Promi
             <PendingSync />
 
             <CheckInPanel
+              userId={profile.id}
               projectId={project.id}
               address={project.address}
               site={{ lat: project.lat, lng: project.lng, radiusM: project.radius_m }}
