@@ -6,9 +6,9 @@ import { readAiConfig } from "@/lib/ai/config";
 import { runGuarded, type AiResult } from "@/lib/ai/gate";
 import { summarize, type Summary } from "@/lib/ai/summary";
 import { requireRole } from "@/lib/auth";
-import { findDelays, type ProgressTask } from "@/lib/progress";
-import { buildReportFacts, type ReportFacts, type ReportShift } from "@/lib/report";
-import { localDateString, startOfLocalDay } from "@/lib/time";
+import { findDelays } from "@/lib/progress";
+import { buildReportFacts, type ReportFacts } from "@/lib/report";
+import { loadReportData } from "@/lib/reportData";
 
 export type DailyReport = { facts: ReportFacts; narrative: AiResult<Summary> };
 
@@ -20,45 +20,18 @@ export async function generateDailyReport(projectId: string): Promise<DailyRepor
   const { db, userId } = await requireRole("manager");
   if (typeof projectId !== "string" || !UUID.test(projectId)) return null;
 
-  const { data: project } = await db
-    .from("projects")
-    .select("name")
-    .eq("id", projectId)
-    .eq("owner_id", userId)
-    .maybeSingle<{ name: string }>();
-  if (!project) return null;
-
-  const now = Date.now();
-  const date = localDateString(new Date(now));
-  const dayStart = startOfLocalDay(date);
-  // 36 hours later is always inside the next local day, also when the clocks change.
-  const dayEnd = startOfLocalDay(localDateString(new Date(dayStart.getTime() + 36 * 3600_000)));
-  const dayStartIso = dayStart.toISOString();
-
-  const [tasks, shifts] = await Promise.all([
-    db
-      .from("tasks")
-      .select("id, title, status, due_date, completed_at, assignee_id, team_id, location_id")
-      .eq("project_id", projectId)
-      .order("created_at")
-      .returns<ProgressTask[]>(),
-    db
-      .from("attendance")
-      .select("user_id, check_in_at, check_out_at")
-      .eq("project_id", projectId)
-      .or(`check_in_at.gte.${dayStartIso},check_out_at.is.null,check_out_at.gte.${dayStartIso}`)
-      .returns<ReportShift[]>(),
-  ]);
-  if (tasks.error || shifts.error) return null;
+  const data = await loadReportData(db, userId, projectId);
+  if (!data?.tasks || !data.shifts) return null;
+  const { project, date, now, dayStartIso, dayEndIso, tasks, shifts } = data;
 
   const facts = buildReportFacts({
     date,
     projectName: project.name,
-    tasks: tasks.data ?? [],
-    delays: findDelays(tasks.data ?? [], date),
-    shifts: shifts.data ?? [],
+    tasks,
+    delays: findDelays(tasks, date),
+    shifts,
     dayStartIso,
-    dayEndIso: dayEnd.toISOString(),
+    dayEndIso,
     now,
   });
 

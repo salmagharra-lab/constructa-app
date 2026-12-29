@@ -204,3 +204,15 @@ test("signing up can't choose the manager role, and nobody can change their own"
 test("an existing manager keeps the role after signing in again", async () => {
   assert.equal((await as(M1, "select role from ensure_profile()")).rows[0].role, "manager");
 });
+
+test("the manager agent's reads show another manager nothing", async () => {
+  await db.exec(`
+    insert into attendance (project_id, user_id) values ('${P1}','${W1}');
+    insert into worker_unavailability (project_id, user_id, from_date, to_date) values ('${P1}','${W1}','2027-01-01','2027-01-02');
+  `);
+  for (const table of ["projects", "tasks", "attendance", "project_members", "worker_unavailability", "assignment_suggestions"]) {
+    const column = table === "projects" ? "id" : "project_id";
+    assert.equal((await as(M2, `select * from ${table} where ${column} = $1`, [P1])).rows.length, 0, table);
+  }
+  assert.ok((await as(M1, "select * from attendance where project_id = $1", [P1])).rows.length > 0);
+});

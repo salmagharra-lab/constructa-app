@@ -4,6 +4,7 @@ import Icon from "@/components/Icon";
 import AreaProgress from "@/components/manager/AreaProgress";
 import DailyReport from "@/components/manager/DailyReport";
 import Kpi, { Bar } from "@/components/manager/Kpi";
+import ManagerAgent from "@/components/manager/ManagerAgent";
 import PageHeader from "@/components/manager/PageHeader";
 import PrintButton from "@/components/manager/PrintButton";
 import { requireRole } from "@/lib/auth";
@@ -91,6 +92,7 @@ export default async function ReportsPage({
         <Kpi edge tone={late ? "alert" : "navy"} label={t("overview.overdue")} value={String(late)} icon="warning" />
       </div>
 
+      <ManagerAgent projectId={id} />
       <DailyReport projectId={id} />
       <AreaProgress rows={flattenTree(progress ?? [])} />
 
