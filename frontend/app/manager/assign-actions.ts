@@ -7,7 +7,8 @@ import { askForAssignments, buildAssignRequest, mergeSuggestions, type ModelSugg
 import { anthropicClient } from "@/lib/ai/client";
 import { readAiConfig } from "@/lib/ai/config";
 import { runGuarded } from "@/lib/ai/gate";
-import { DEFAULT_TASK_HOURS, suggestByRules, type Candidate, type TaskToAssign } from "@/lib/assign";
+import { suggestByRules } from "@/lib/assign";
+import { loadAssignData } from "@/lib/assignData";
 import { requireRole } from "@/lib/auth";
 import { parseRpcError } from "@/lib/rpcErrors";
 import { localDateString, startOfLocalDay } from "@/lib/time";
@@ -37,91 +38,15 @@ function back(projectId: string, page: "tasks" | "workers", key?: "error" | "not
   redirect(`/manager/projects/${projectId}/${page}${key ? `?${key}=${encodeURIComponent(value!)}` : ""}`);
 }
 
-type TaskRow = {
-  id: string;
-  title: string;
-  priority: number;
-  estimated_hours: number | string | null;
-  trade: string | null;
-  due_date: string;
-  assignee_id: string | null;
-  team_id: string | null;
-};
-type MemberRow = {
-  user_id: string;
-  team_id: string | null;
-  trade: string | null;
-  profiles: { full_name: string; email: string | null } | null;
-};
-
 /** Saves pending suggestions for open tasks without a worker. No task is changed here. */
 export async function generateSuggestions(f: FormData) {
   const { db, userId, projectId } = await ownProject(f);
   const today = localDateString();
   const dayStart = startOfLocalDay(today).toISOString();
 
-  const [tasks, members, absences, shifts, pending] = await Promise.all([
-    db
-      .from("tasks")
-      .select("id, title, priority, estimated_hours, trade, due_date, assignee_id, team_id")
-      .eq("project_id", projectId)
-      .eq("status", "open")
-      .returns<TaskRow[]>(),
-    db
-      .from("project_members")
-      .select("user_id, team_id, trade, profiles(full_name, email)")
-      .eq("project_id", projectId)
-      .returns<MemberRow[]>(),
-    db
-      .from("worker_unavailability")
-      .select("user_id, from_date, to_date")
-      .eq("project_id", projectId)
-      .returns<{ user_id: string; from_date: string; to_date: string }[]>(),
-    db
-      .from("attendance")
-      .select("user_id")
-      .eq("project_id", projectId)
-      .gte("check_in_at", dayStart)
-      .returns<{ user_id: string }[]>(),
-    db
-      .from("assignment_suggestions")
-      .select("task_id")
-      .eq("project_id", projectId)
-      .eq("status", "pending")
-      .returns<{ task_id: string }[]>(),
-  ]);
-  if (tasks.error || members.error || absences.error || shifts.error || pending.error) {
-    back(projectId, "tasks", "error", "generic");
-  }
-
-  const open = tasks.data ?? [];
-  const hours = (t: TaskRow) => (t.estimated_hours == null ? null : Number(t.estimated_hours));
-  const onSite = new Set((shifts.data ?? []).map((s) => s.user_id));
-  const candidates: Candidate[] = (members.data ?? []).map((m) => {
-    const own = open.filter((t) => t.assignee_id === m.user_id);
-    return {
-      userId: m.user_id,
-      teamId: m.team_id,
-      trade: m.trade,
-      openTasks: own.length,
-      openHours: own.reduce((sum, t) => sum + (hours(t) ?? DEFAULT_TASK_HOURS), 0),
-      onSiteToday: onSite.has(m.user_id),
-      absences: (absences.data ?? []).filter((a) => a.user_id === m.user_id).map((a) => ({ from: a.from_date, to: a.to_date })),
-    };
-  });
-
-  const waiting = new Set((pending.data ?? []).map((p) => p.task_id));
-  const unassigned: TaskToAssign[] = open
-    .filter((t) => !t.assignee_id && !waiting.has(t.id))
-    .map((t) => ({
-      id: t.id,
-      title: t.title,
-      priority: t.priority,
-      hours: hours(t),
-      trade: t.trade,
-      dueDate: t.due_date,
-      teamId: t.team_id,
-    }));
+  const data = await loadAssignData(db, projectId, today, dayStart);
+  if (!data) back(projectId, "tasks", "error", "generic");
+  const { open, candidates, unassigned, nameOf } = data;
 
   const rules = suggestByRules(unassigned, candidates, today);
   if (!rules.length) back(projectId, "tasks", "note", "none");
@@ -141,10 +66,6 @@ export async function generateSuggestions(f: FormData) {
     log: (message) => console.error(message),
   });
 
-  const nameOf = (uid: string) => {
-    const p = members.data?.find((m) => m.user_id === uid)?.profiles;
-    return p?.full_name || p?.email || "—";
-  };
   const merged = mergeSuggestions(rules, answer.status === "ok" ? answer.value : null, candidates, nameOf);
   const { error } = await db.from("assignment_suggestions").insert(
     merged.map((s) => {
