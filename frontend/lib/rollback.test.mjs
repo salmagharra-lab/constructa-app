@@ -6,7 +6,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 
 const read = (path) => readFileSync(new URL(`../../neon/${path}`, import.meta.url), "utf8");
-const NAMES = ["0003_ai_usage.sql", "0004_worker_assistant.sql", "0005_task_assignment.sql"];
+const NAMES = ["0003_ai_usage.sql", "0004_worker_assistant.sql", "0005_task_assignment.sql", "0007_ai_refund.sql"];
 
 const id = (n) => `00000000-0000-0000-0000-00000000000${n}`;
 const [M1, W1, P1, T1] = [id(1), id(2), id(3), id(4)];
@@ -84,13 +84,13 @@ test("each rollback alone restores the schema from just before its migration", a
     before.push(await schema());
     await apply(name);
   }
-  for (const i of [2, 1, 0]) {
+  for (const i of [...NAMES.keys()].reverse()) {
     await rollback(NAMES[i]);
     assert.deepEqual(await schema(), before[i], NAMES[i]);
   }
 });
 
-test("after use, rolling back all three restores the schema and keeps the original rows", async () => {
+test("after use, rolling back all of them restores the schema and keeps the original rows", async () => {
   for (const name of NAMES) await apply(name);
   await useFeatures();
   for (const name of [...NAMES].reverse()) await rollback(name);
