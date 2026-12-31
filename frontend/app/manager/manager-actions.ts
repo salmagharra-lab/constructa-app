@@ -3,7 +3,7 @@
 import { getLocale } from "next-intl/server";
 import { anthropicClient } from "@/lib/ai/client";
 import { readAiConfig } from "@/lib/ai/config";
-import { runGuarded, type AiResult } from "@/lib/ai/gate";
+import { runGuarded, usageLimit, type AiResult } from "@/lib/ai/gate";
 import { writeBrief, type BriefText } from "@/lib/ai/manager";
 import { loadAssignData } from "@/lib/assignData";
 import { requireRole } from "@/lib/auth";
@@ -42,11 +42,8 @@ export async function runManagerAgent(projectId: string): Promise<ManagerReport 
   const locale = await getLocale();
   const narrative = await runGuarded({
     enabled: ai.enabled,
-    claim: async () => {
-      // Counted with the daily report: the same kind of request and the same limits.
-      const { error } = await db.rpc("claim_ai_request", { p_project: projectId, p_feature: "daily_report" });
-      return error ? error.message : null;
-    },
+    // Counted with the daily report: the same kind of request and the same limits.
+    ...usageLimit(db, projectId, "daily_report"),
     call: () => {
       if (!ai.enabled) throw new Error("ai disabled");
       return writeBrief(anthropicClient(ai.apiKey), toModelFacts(brief), locale, ai.model);

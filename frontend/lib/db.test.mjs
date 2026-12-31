@@ -37,7 +37,7 @@ before(async () => {
   // it is repaired here only so that the rest of the schema can be tested.
   const schema = migration("0002_app_schema.sql").replace(/ as \$\r?\n/, " as $$$$\n").replace(/^\$;/m, "$$$$;");
   await db.exec(schema);
-  for (const name of ["0003_ai_usage.sql", "0004_worker_assistant.sql", "0005_task_assignment.sql", "0006_worker_only_signup.sql"]) await db.exec(migration(name));
+  for (const name of ["0003_ai_usage.sql", "0004_worker_assistant.sql", "0005_task_assignment.sql", "0006_worker_only_signup.sql", "0007_ai_refund.sql"]) await db.exec(migration(name));
   await db.exec(`
     insert into neon_auth."user" (id, email) values ('${M1}','m1@x.test'), ('${M2}','m2@x.test'), ('${W1}','w1@x.test');
     insert into profiles (id, email, role) values ('${M1}','m1@x.test','manager'), ('${M2}','m2@x.test','manager'), ('${W1}','w1@x.test','worker');
@@ -86,6 +86,70 @@ test("the whole site gets 200 requests in 24 hours", async () => {
   await db.exec("delete from ai_usage");
   await db.exec(`insert into ai_usage (user_id, project_id, feature) select '${M2}', '${P2}', 'daily_report' from generate_series(1, 200)`);
   await assert.rejects(claim(M1, P1), /ai_limit_global/);
+});
+
+// --- Giving a request back (0007) --------------------------------------------
+
+const claimId = async (user = M1, project = P1) => (await claim(user, project)).rows[0].claim_ai_request;
+const release = async (user, request) => (await as(user, "select release_ai_request($1) as r", [request])).rows[0].r;
+
+test("only your own recent request can be given back, and only once", async () => {
+  await db.exec("delete from ai_usage");
+  const request = await claimId();
+  assert.equal(await release(M2, request), false);
+  assert.equal(await release(W1, request), false);
+  assert.equal(await release(M1, request), true);
+  assert.equal(await release(M1, request), false);
+  const old = await claimId();
+  await db.exec("update ai_usage set created_at = now() - interval '6 minutes' where refunded_at is null");
+  assert.equal(await release(M1, old), false);
+});
+
+test("at most 5 a day are given back, so a user gets at most 25 attempts", async () => {
+  await db.exec("delete from ai_usage");
+  let attempts = 0;
+  let given = 0;
+  for (;;) {
+    let request;
+    try {
+      request = await claimId();
+    } catch (e) {
+      assert.match(e.message, /ai_limit_user/);
+      break;
+    }
+    attempts++;
+    if (await release(M1, request)) given++;
+    assert.ok(attempts <= 25);
+  }
+  assert.equal(given, 5);
+  assert.equal(attempts, 25);
+});
+
+test("given back requests still count towards the site limit", async () => {
+  await db.exec("delete from ai_usage");
+  await db.exec(`insert into ai_usage (user_id, project_id, feature, refunded_at) select '${M2}', '${P2}', 'daily_report', now() from generate_series(1, 200)`);
+  await assert.rejects(claim(M1, P1), /ai_limit_global/);
+});
+
+test("no 6th refund among requests made within 24 hours of each other", async () => {
+  await db.exec("delete from ai_usage");
+  const request = await claimId();
+  await db.exec("update ai_usage set created_at = now() - interval '4 minutes'");
+  await db.exec(`insert into ai_usage (user_id, project_id, feature, created_at, refunded_at)
+    select '${M1}', '${P1}', 'daily_report', now() - interval '24 hours 2 minutes', now() - interval '24 hours' from generate_series(1, 5)`);
+  assert.equal(await release(M1, request), false);
+});
+
+test("a temporary table can't hide the usage rows from the limit", async () => {
+  await db.exec("delete from ai_usage");
+  for (let i = 0; i < 20; i++) await claim(M1, P1);
+  await db.exec(`create temp table ai_usage (id uuid default gen_random_uuid(), user_id uuid, project_id uuid, feature text,
+    created_at timestamptz default now(), refunded_at timestamptz); grant all on pg_temp.ai_usage to public;`);
+  try {
+    await assert.rejects(claim(M1, P1), /ai_limit_user/);
+  } finally {
+    await db.exec("drop table pg_temp.ai_usage");
+  }
 });
 
 // --- Worker assistant (0004) -------------------------------------------------
