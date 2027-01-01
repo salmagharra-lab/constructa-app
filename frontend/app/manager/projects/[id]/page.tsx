@@ -9,6 +9,7 @@ import Kpi, { Bar } from "@/components/manager/Kpi";
 import RealtimeRefresher from "@/components/manager/RealtimeRefresher";
 import { requireRole } from "@/lib/auth";
 import { buildExceptions } from "@/lib/exceptions";
+import { triageExceptions } from "@/lib/triage";
 import { photoUrl } from "@/lib/neon/photos";
 import { flattenTree, locationPath } from "@/lib/locations";
 import { findDelays, type ProgressTask } from "@/lib/progress";
@@ -95,7 +96,7 @@ export default async function ProjectDashboard({ params }: { params: Promise<{ i
   const crew = members?.length ?? 0;
   const presence = crew ? Math.min(100, Math.round((onSite / crew) * 100)) : 0;
 
-  const exceptions = buildExceptions({
+  const ruleFlags = buildExceptions({
     shifts: (shifts ?? []).map((s) => ({
       id: s.id,
       worker: s.profiles?.full_name || s.profiles?.email || "—",
@@ -109,6 +110,7 @@ export default async function ProjectDashboard({ params }: { params: Promise<{ i
     now,
     dayStartIso: dayStart,
   });
+  const exceptions = triageExceptions(ruleFlags);
 
   const nameOf = (uid: string | null) => {
     const p = members?.find((m) => m.user_id === uid)?.profiles;
