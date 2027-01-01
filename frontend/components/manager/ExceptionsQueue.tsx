@@ -46,7 +46,10 @@ export default async function ExceptionsQueue({ items, projectId }: { items: Exc
                 </p>
                 <p className="font-medium text-stone-900">{t(`exception.${item.code}`, item.values)}</p>
                 {item.source === "triage_agent" && (
-                  <p className="mt-1 inline-block rounded-full bg-stone-800 px-2.5 py-0.5 text-xs font-bold text-white">🤖 {t("triageFlag")}</p>
+                  <p className="mt-1 inline-block rounded-full bg-stone-800 px-2.5 py-0.5 text-xs font-bold text-white">
+                    <span aria-hidden="true">🤖 </span>
+                    {t("triageFlag")}
+                  </p>
                 )}
               </div>
             </li>

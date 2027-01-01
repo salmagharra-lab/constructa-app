@@ -9,8 +9,10 @@ export interface ExceptionItem {
   kind: ExceptionKind;
   code: ExceptionCode;
   worker?: string;
-  /** "triage_agent" when the flag came from the triage agent; rule-based flags leave it unset. */
-  source?: "rule" | "triage_agent";
+  /** "rule" as built here; the triage agent (lib/triage.ts) changes it to "triage_agent". */
+  source: "rule" | "triage_agent";
+  /** The shift the flag is about; unset for project-wide flags. */
+  shiftId?: string;
   /** Numbers for the message: hours, meters, radius, count. */
   values: Record<string, number>;
 }
@@ -44,6 +46,8 @@ export function buildExceptions(input: {
     if (hours > LONG_SHIFT_HOURS) {
       items.push({
         id: `${s.id}:long`,
+        shiftId: s.id,
+        source: "rule",
         kind: "hours",
         code: s.checkOutAt ? "long_shift" : "long_open_shift",
         worker: s.worker,
@@ -51,11 +55,21 @@ export function buildExceptions(input: {
       });
     }
     if (s.editedAt && new Date(s.editedAt).getTime() >= dayStart) {
-      items.push({ id: `${s.id}:edited`, kind: "hours", code: "edited_shift", worker: s.worker, values: {} });
+      items.push({
+        id: `${s.id}:edited`,
+        shiftId: s.id,
+        source: "rule",
+        kind: "hours",
+        code: "edited_shift",
+        worker: s.worker,
+        values: {},
+      });
     }
     if (radiusM > 0 && s.checkInDistanceM != null && s.checkInDistanceM >= radiusM * EDGE_OF_RADIUS_RATIO) {
       items.push({
         id: `${s.id}:edge`,
+        shiftId: s.id,
+        source: "rule",
         kind: "geofence",
         code: "edge_of_radius",
         worker: s.worker,
@@ -65,7 +79,7 @@ export function buildExceptions(input: {
   }
 
   if (overdueTasks > 0) {
-    items.push({ id: "tasks:overdue", kind: "tasks", code: "overdue_tasks", values: { count: overdueTasks } });
+    items.push({ id: "tasks:overdue", source: "rule", kind: "tasks", code: "overdue_tasks", values: { count: overdueTasks } });
   }
   return items;
 }
