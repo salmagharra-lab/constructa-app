@@ -13,7 +13,7 @@ Next.js 15 (App Router), Tailwind CSS 4, next-intl, Neon (Postgres, Data API, Ne
 ## הרצה מקומית
 
 1. בקשו גישה לפרויקט ה-Neon "אתר בנייה". לפיתוח משתמשים בענף `dev` של Neon, ולא ב-`production`.
-2. בפרויקט Neon חדש בלבד: הפעילו Neon Auth ו-Data API, צרו bucket פרטי בשם `task-photos`, והריצו ב-**SQL Editor** את `neon/migrations/0002_app_schema.sql`.
+2. בפרויקט Neon חדש בלבד: הפעילו Neon Auth ו-Data API, צרו bucket פרטי בשם `task-photos`, והריצו ב-**SQL Editor** את כל הקבצים שב-`neon/migrations/`, לפי סדר המספרים (`0002` עד `0006`). בלי `0006` אפשר להירשם כמנהל ישירות דרך ה-Data API.
 3. העתיקו את `frontend/.env.example` לקובץ חדש בשם `frontend/.env.local`.
 4. מלאו בו את הערכים מה-Neon Console. בקובץ כתוב איפה נמצא כל ערך.
 5. התקינו והריצו:
@@ -29,7 +29,7 @@ Next.js 15 (App Router), Tailwind CSS 4, next-intl, Neon (Postgres, Data API, Ne
 
 ## ניסיון ראשון
 
-1. הירשמו כ**קבלן / מנהל עבודה**, צרו פרויקט ולחצו על "המיקום הנוכחי שלי".
+1. הירשמו (כל נרשם חדש הוא עובד), והפכו את החשבון ל**מנהל** ב-**SQL Editor**: `update public.profiles set role = 'manager' where lower(email) = lower('person@example.com');`. אחר כך צרו פרויקט ולחצו על "המיקום הנוכחי שלי".
 2. בלשונית **הגדרות** הוסיפו בניין, קומות ודירות, וגם צוות.
 3. בחלון גלישה בסתר, הירשמו כ**עובד** עם אימייל אחר.
 4. חזרו למנהל, הוסיפו את העובד לפי האימייל שלו, ובלשונית **משימות** צרו לו משימה להיום.
