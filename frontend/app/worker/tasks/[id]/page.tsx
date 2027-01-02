@@ -76,11 +76,11 @@ export default async function WorkerTaskPage({ params }: { params: Promise<{ id:
                 <h2 className="h2">
                   <Icon name="checklist_rtl" className="size-6 text-accent" />
                   {t("instructions")}</h2>
-                <p className="whitespace-pre-line text-lg leading-8">{task.instructions}</p>
+                <p dir="auto" className="whitespace-pre-line text-lg leading-8">{task.instructions}</p>
               </section>
             )}
 
-            {task.status !== "done" && readAiConfig(process.env).enabled && <TaskAssistant taskId={task.id} />}
+            {task.status !== "done" && readAiConfig(process.env).enabled && <TaskAssistant key={locale} taskId={task.id} />}
 
             {task.status === "done" ? (
               <section className="card space-y-3 border-t-4 border-t-go">

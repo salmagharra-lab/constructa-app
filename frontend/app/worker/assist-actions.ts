@@ -5,7 +5,7 @@ import { getLocale } from "next-intl/server";
 import { ASSIST_PROMPT_VERSION, ExplanationSchema, explainTaskText, type Explanation } from "@/lib/ai/assistant";
 import { anthropicClient } from "@/lib/ai/client";
 import { readAiConfig } from "@/lib/ai/config";
-import { runGuarded, type AiResult } from "@/lib/ai/gate";
+import { runGuarded, usageLimit, type AiResult } from "@/lib/ai/gate";
 import { requireRole } from "@/lib/auth";
 import { locationPath } from "@/lib/locations";
 import type { LocationRow, Task } from "@/lib/types";
@@ -46,10 +46,7 @@ export async function explainTask(taskId: string): Promise<AiResult<Explanation>
 
   const result = await runGuarded({
     enabled: true,
-    claim: async () => {
-      const { error } = await db.rpc("claim_ai_request", { p_project: task.project_id, p_feature: "task_assist" });
-      return error ? error.message : null;
-    },
+    ...usageLimit(db, task.project_id, "task_assist"),
     call: () => explainTaskText(anthropicClient(ai.apiKey), text, locale, ai.model),
     log: (message) => console.error(message),
   });
