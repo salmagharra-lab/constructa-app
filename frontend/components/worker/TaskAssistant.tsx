@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Icon from "@/components/Icon";
 import { explainTask } from "@/app/worker/assist-actions";
 import type { Explanation } from "@/lib/ai/assistant";
@@ -13,8 +13,16 @@ export default function TaskAssistant({ taskId }: { taskId: string }) {
   const [result, setResult] = useState<AiResult<Explanation> | null>(null);
   const [failed, setFailed] = useState(false);
   const [pending, start] = useTransition();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const value = result?.status === "ok" ? result.value : null;
+
+  // The button disappears with the focus on it: continue from the explanation, unless the user moved on.
+  useEffect(() => {
+    if (value && document.activeElement === document.body) heading.current?.focus();
+  }, [value]);
 
   function explain() {
+    if (pending) return;
     start(async () => {
       setFailed(false);
       try {
@@ -27,11 +35,15 @@ export default function TaskAssistant({ taskId }: { taskId: string }) {
     });
   }
 
-  const value = result?.status === "ok" ? result.value : null;
   return (
     <section className="card space-y-3">
       {!value && (
-        <button type="button" className="btn-dark min-h-16 w-full text-lg" onClick={explain} disabled={pending}>
+        <button
+          type="button"
+          className="btn-dark min-h-16 w-full text-lg aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+          onClick={explain}
+          aria-disabled={pending}
+        >
           <Icon name="forum" className="size-6" />
           {pending ? t("working") : t("explain")}
         </button>
@@ -41,12 +53,12 @@ export default function TaskAssistant({ taskId }: { taskId: string }) {
         {result && result.status !== "ok" && <p className="text-lg font-semibold text-stone-800">{t(`status.${result.status}`)}</p>}
         {value && (
           <>
-            <h2 className="h2">
+            <h2 ref={heading} tabIndex={-1} className="h2">
               <Icon name="forum" className="size-6 text-accent" />
-              {value.title}
+              <bdi>{value.title}</bdi>
             </h2>
-            <p className="text-lg font-semibold leading-8">{value.summary}</p>
-            {value.instructions && <p className="whitespace-pre-line text-lg leading-8">{value.instructions}</p>}
+            <p dir="auto" className="text-lg font-semibold leading-8">{value.summary}</p>
+            {value.instructions && <p dir="auto" className="whitespace-pre-line text-lg leading-8">{value.instructions}</p>}
             <p className="text-sm text-stone-700">{t("notice")}</p>
           </>
         )}
