@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { askForAssignments, buildAssignRequest, mergeSuggestions, type ModelSuggestions } from "@/lib/ai/assign";
 import { anthropicClient } from "@/lib/ai/client";
 import { readAiConfig } from "@/lib/ai/config";
-import { runGuarded } from "@/lib/ai/gate";
+import { runGuarded, usageLimit } from "@/lib/ai/gate";
 import { suggestByRules } from "@/lib/assign";
 import { loadAssignData } from "@/lib/assignData";
 import { requireRole } from "@/lib/auth";
@@ -55,10 +55,7 @@ export async function generateSuggestions(f: FormData) {
   const locale = await getLocale();
   const answer = await runGuarded<ModelSuggestions>({
     enabled: ai.enabled,
-    claim: async () => {
-      const { error } = await db.rpc("claim_ai_request", { p_project: projectId, p_feature: "assign_suggest" });
-      return error ? error.message : null;
-    },
+    ...usageLimit(db, projectId, "assign_suggest"),
     call: () => {
       if (!ai.enabled) throw new Error("ai disabled");
       return askForAssignments(anthropicClient(ai.apiKey), buildAssignRequest(rules, unassigned, candidates, locale, ai.model));

@@ -3,7 +3,7 @@
 import { getLocale } from "next-intl/server";
 import { anthropicClient } from "@/lib/ai/client";
 import { readAiConfig } from "@/lib/ai/config";
-import { runGuarded, type AiResult } from "@/lib/ai/gate";
+import { runGuarded, usageLimit, type AiResult } from "@/lib/ai/gate";
 import { summarize, type Summary } from "@/lib/ai/summary";
 import { requireRole } from "@/lib/auth";
 import { findDelays } from "@/lib/progress";
@@ -39,10 +39,7 @@ export async function generateDailyReport(projectId: string): Promise<DailyRepor
   const locale = await getLocale();
   const narrative = await runGuarded({
     enabled: ai.enabled,
-    claim: async () => {
-      const { error } = await db.rpc("claim_ai_request", { p_project: projectId, p_feature: "daily_report" });
-      return error ? error.message : null;
-    },
+    ...usageLimit(db, projectId, "daily_report"),
     call: () => {
       if (!ai.enabled) throw new Error("ai disabled");
       return summarize(anthropicClient(ai.apiKey), facts, locale, ai.model);
